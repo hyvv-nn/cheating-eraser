@@ -1,0 +1,121 @@
+/* 세 도구 공통 스타일 (2026-12-09 개편: Notion식 문서 화면을 참고).
+   색: 한양 블루 #004483(주색: 주 버튼·링크·선택 표시). 빨강은 주의·흔적·근거 표시에만 쓴다.
+   회색은 Notion의 따뜻한 회색 계열(글자 #37352f, 보조 #787671, 선 #e5e3df, 바탕 #f6f5f4)을 참고했다.
+   로고는 쓰지 않는다(2026-12-11: 학교 규정상 디자인경영센터 협의가 필요). 색은 css/themes.css의 시안 블록이 덮어쓴다.
+   글꼴: 따로 파일을 싣지 않고 Notion처럼 운영체제 기본 글꼴을 쓴다.
+   윈도우는 Segoe UI(영문)·맑은 고딕(한글), 맥은 SF Pro·Apple SD Gothic Neo로 보인다.
+   크기·간격은 아래 변수 한 곳에서 바꾼다. */
+:root{
+  --ink:#37352f; --ink-strong:#1f1e1b; --sub:#787671;
+  --line:#e5e3df; --line-strong:#c8c4be; --soft:#f6f5f4; --hover:#efeeec; --bg:#fff;
+  --blue:#004483; --blue-2:#0a5aa8; --blue-soft:#eaf1f8;
+  --red:#c8102e; --red-soft:#fbeef0;
+  --sys:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Helvetica,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
+  --font:var(--sys); --font-head:var(--font); --font-num:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --card:#fff; --nav-bg:rgba(255,255,255,.94); --btn-primary:var(--blue); --btn-primary-2:var(--blue-2);
+  --fs-xs:12px; --fs-sm:13px; --fs-ui:14px; --fs-body:15px; --fs-h3:16px; --fs-h2:19px; --fs-h1:28px;
+  --r-sm:4px; --r:6px; --r-lg:8px;
+  --nav-h:52px; --page:960px; --gutter:clamp(20px,5vw,64px);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--nav-h) + 16px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/1.65 var(--font);word-break:keep-all;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-underline-offset:2px}
+h1,h2,h3{font-family:var(--font-head)}
+h1{font-size:var(--fs-h1);line-height:1.25;font-weight:700;letter-spacing:-0.01em;margin:0 0 8px;color:var(--ink-strong)}
+h2{font-size:var(--fs-h2);line-height:1.35;font-weight:700;margin:40px 0 12px;color:var(--ink-strong)}
+h3{font-size:var(--fs-h3);line-height:1.4;font-weight:700;margin:24px 0 8px;color:var(--ink-strong)}
+p{margin:4px 0 12px}
+b,strong{font-weight:700}
+
+/* 위쪽 메뉴 */
+.top{position:sticky;top:0;z-index:20;background:var(--nav-bg);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line);display:flex;gap:2px;align-items:center;flex-wrap:wrap;min-height:var(--nav-h);padding:6px var(--gutter)}
+.top .brand{display:flex;align-items:center;gap:10px;margin-right:14px;color:var(--ink-strong);text-decoration:none;font-weight:700;font-size:var(--fs-ui)}
+.top .brand img{height:24px;width:auto;display:block}
+.top .brand .ks-sep{display:block;width:1px;height:18px;background:var(--line);padding:0;margin:0;border:0}
+.top a.tab{padding:5px 10px;border-radius:var(--r);text-decoration:none;color:var(--sub);font-size:var(--fs-ui);transition:background-color .15s,color .15s}
+.top a.tab:hover{background:var(--hover);color:var(--ink)}
+.top a.tab.on{background:var(--hover);color:var(--ink-strong);font-weight:700}
+@media(max-width:600px){.top .brand img{height:20px}.top .brand .ks-sep,.top .brand .ks-nm{display:none}.top a.tab{padding:5px 7px}}
+
+/* 본문 틀: 가운데 한 줄, 양옆을 넓게 비운다 */
+.wrap{max-width:calc(var(--page) + 2 * var(--gutter));margin:0 auto;padding:44px var(--gutter) 88px}
+.lead{color:var(--sub);font-size:var(--fs-body);max-width:72ch;margin:0 0 32px}
+.note{font-size:var(--fs-sm);color:var(--sub);line-height:1.6}
+.demo-flag{display:inline-block;font-size:var(--fs-xs);font-weight:400;line-height:1.6;background:var(--soft);color:var(--sub);padding:1px 8px;border-radius:var(--r-sm);margin-left:6px;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+
+/* 상자: 굵은 테두리 대신 얇은 선과 안쪽 여백 */
+.card{border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 22px;background:var(--card)}
+.card.red{border-color:color-mix(in srgb,var(--red) 45%,var(--line));box-shadow:inset 3px 0 0 var(--red)}
+.card.blue{border-color:color-mix(in srgb,var(--blue) 35%,var(--line));box-shadow:inset 3px 0 0 var(--blue)}
+.card.plain{border:1px solid var(--line);box-shadow:none}
+.card h3{margin-top:0}
+
+/* 단계 제목: 번호 + 제목 + 아래 가는 선 */
+.step{display:flex;gap:10px;align-items:center;margin:36px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.step h2{margin:0;font-size:var(--fs-h3)}
+.step b.n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:var(--r);background:var(--blue-soft);color:var(--blue);font-size:var(--fs-sm);font-weight:700;flex:none}
+
+/* 버튼 */
+button,.btn{font:inherit;font-size:var(--fs-ui);line-height:1.2;min-height:32px;padding:6px 12px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s,border-color .15s,transform .05s}
+button:hover,.btn:hover{background:var(--hover)}
+button:active,.btn:active{transform:translateY(1px)}
+button.primary,.btn.primary{background:var(--btn-primary);border-color:var(--btn-primary);color:#fff;font-weight:700}
+button.primary:hover,.btn.primary:hover{background:var(--btn-primary-2);border-color:var(--btn-primary-2)}
+button.danger{border-color:color-mix(in srgb,var(--red) 50%,var(--line));color:var(--red)}
+button.danger:hover{background:var(--red-soft)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* 입력칸 */
+input,select,textarea{font:inherit;font-size:var(--fs-ui);border:1px solid var(--line-strong);border-radius:var(--r);padding:5px 10px;min-height:32px;background:var(--card);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 14%,transparent);outline:none}
+input[type=checkbox],input[type=radio]{min-height:0;padding:0;accent-color:var(--blue);box-shadow:none}
+input[type=file]{padding:4px;font-size:var(--fs-sm);color:var(--sub)}
+input[type=file]::file-selector-button{font:inherit;font-size:var(--fs-sm);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--soft);color:var(--ink);padding:4px 10px;margin-right:10px;cursor:pointer}
+input[type=file]::file-selector-button:hover{background:var(--hover)}
+textarea{width:100%;min-height:120px;line-height:1.6;padding:8px 12px}
+label{font-size:var(--fs-sm);color:var(--sub)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* 표 */
+table{border-collapse:collapse;width:100%;font-size:var(--fs-ui)}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:var(--fs-sm);font-weight:700;color:var(--sub);border-bottom:1px solid var(--line-strong)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-family:var(--font-num);font-size:.95em}
+.scroll{overflow-x:auto}
+
+/* 판정 표지: 색만으로 구분하지 않도록 모양(채움/테두리/점선)과 글자를 함께 쓴다 */
+.badge{display:inline-block;font-size:var(--fs-xs);line-height:1.5;padding:1px 7px;border:1px solid var(--line-strong);border-radius:var(--r-sm);color:var(--ink);white-space:nowrap}
+.badge.trace{background:var(--blue);border-color:var(--blue);color:#fff}      /* 흔적 남음 */
+.badge.leak{background:var(--red);border-color:var(--red);color:#fff}         /* 열쇠 샘 */
+.badge.risk{border-color:var(--red);color:var(--red)}                          /* 손 변환 위험 */
+.badge.aware{border-style:dashed;border-color:var(--ink)}                      /* 눈치챔 */
+.badge.warn{border-color:var(--red);color:var(--red)}
+.badge.ok{border-color:var(--blue);color:var(--blue)}
+.mark-hl{background:#fde3e7;outline:1px solid var(--red)}
+.hl-red{background:#fde3e7}
+.hl-blue{background:#e1ebf7}
+.sheet-box{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--soft);padding:10px}
+.sheet-box canvas,.sheet-box img{width:100%;height:auto;display:block;background:#fff;border-radius:var(--r-sm)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:var(--fs-ui)}
+.kv dt{color:var(--sub)}.kv dd{margin:0}
+
+/* 접는 칸 */
+details > summary{cursor:pointer;border-radius:var(--r-sm)}
+details > summary:hover{color:var(--ink-strong)}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink-strong);color:#fff;padding:10px 16px;border-radius:var(--r-lg);font-size:var(--fs-ui);box-shadow:0 6px 24px rgba(15,15,15,.18);z-index:99;display:none}
+.hide{display:none!important}
+.foot{margin-top:64px;border-top:1px solid var(--line);padding-top:16px;font-size:var(--fs-xs);color:var(--sub);line-height:1.7}
+.foot .disclaim{display:block;margin-top:4px}
+@media print{.top,.noprint{display:none!important}body{background:#fff}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+code{font-family:var(--font-num);font-size:.88em;background:var(--soft);color:#b5331f;padding:1px 5px;border-radius:var(--r-sm)}
+/* 모든 화면 바닥의 '공식 서비스 아님' 한 줄(js/common.js nav가 붙인다, 검토 28번) */
+.ks-foot{max-width:calc(var(--page) + 2 * var(--gutter));margin:0 auto;padding:12px var(--gutter) 28px;font-size:var(--fs-xs);color:var(--sub);border-top:1px solid var(--line)}
+/* 한글 머리 칸에 고정폭 숫자 글꼴이 걸려 자간이 벌어지던 것(검토 24번): 머리 칸은 본문 글꼴 */
+th.num{font-family:var(--font);font-size:var(--fs-sm)}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>칠판 화면 · 부정행위 지우개</title>
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/themes.css">
+<style>
+  #board{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding:10px max(2vw,12px) 10px;height:calc(100vh - var(--nav-h));min-height:420px;position:relative}
+  #board:fullscreen{width:100vw;height:100vh;padding:2vh 2.2vw}
+  #board::backdrop{background:var(--bg)}
+  .bd-demo{border:3px solid var(--red);color:var(--red);background:var(--red-soft);font-weight:800;font-size:clamp(15px,1.45vw,28px);line-height:1.3;padding:.3em .7em;margin:0 0 8px;text-align:center}
+  .bd-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;font-size:clamp(15px,1.5vw,28px);border-bottom:3px solid var(--ink);padding-bottom:6px}
+  .bd-top b{font-weight:700}
+  .bd-top .clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+  #bdStage{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1vh 0;line-height:1.25}
+  .bd-big{font-size:2.7em;font-weight:800;line-height:1.1;margin:.05em 0 .15em}
+  .bd-mid{font-size:1em;font-variant-numeric:tabular-nums;margin:.1em 0}
+  .bd-mid b{font-weight:800}
+  .bd-small{font-size:.55em;color:var(--sub);margin-top:.4em}
+  .bd-head{font-size:.62em;align-self:stretch;text-align:left;margin-bottom:.2em;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 1em}
+  .bd-head .lead2{font-weight:700}
+  .bd-rule{font-size:.5em;align-self:stretch;text-align:left;color:var(--red);font-weight:700;margin-bottom:.35em;line-height:1.3}
+  .bd-keys{display:grid;gap:0 1em;align-self:stretch;text-align:left}
+  .bd-col{border-top:.1em solid var(--blue);padding-top:.1em;min-width:0;display:flex;flex-direction:column}
+  .bd-rowname{color:var(--blue);font-weight:800;font-size:1.05em;line-height:1.2}
+  .bd-line{line-height:1.22;padding:.08em 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .bd-no{display:inline-block;min-width:2.3em;font-weight:700}
+  .bd-from{padding:0 .05em}
+  .bd-from.s-underline{text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.14em}
+  .bd-from.s-wavy{text-decoration:underline wavy;text-decoration-thickness:.05em;text-underline-offset:.14em}
+  .bd-from.s-box{border:.05em dashed var(--ink);padding:0 .12em}
+  .bd-from.s-dot{-webkit-text-emphasis:dot;text-emphasis:dot;-webkit-text-emphasis-position:over;text-emphasis-position:over}
+  .bd-from.s-bold{font-weight:800}
+  .bd-arr{color:var(--blue);margin:0 .02em}
+  .bd-to{font-weight:800}
+  .bd-empty{color:var(--sub)}
+  .bd-confirm{margin-top:auto;border:.07em solid var(--blue);padding:.08em .35em;font-weight:700}
+  .bd-line:has(+ .bd-confirm){margin-bottom:.3em}
+  .bd-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px;border-top:1px solid var(--line)}
+  .bd-ctrl .note{flex:1 1 320px;margin:0}
+  .bd-ctrl label.btn.off{opacity:.45;pointer-events:none}
+  .bd-warn{color:var(--red);font-weight:700}
+  #board :focus-visible{outline-color:var(--blue)}
+  /* 학생 화면·전체 화면: 메뉴·조작 버튼·기록을 숨긴다. 오른쪽 아래의 작은 「감독관 화면」 버튼(또는 Esc)으로 돌아간다. */
+  body.bd-student nav.top,body.bd-student .bd-logsec,body.bd-student .ks-foot{display:none!important}
+  body.bd-student .bd-ctrl,#board:fullscreen .bd-ctrl{display:none}
+  .bd-back{display:none;position:absolute;right:8px;bottom:6px;min-height:24px;padding:2px 8px;font-size:12px;opacity:.35;background:var(--bg)}
+  .bd-back:hover,.bd-back:focus-visible{opacity:1}
+  body.bd-student .bd-back,#board:fullscreen .bd-back{display:inline-flex}
+  body.bd-student #board{height:100vh}
+  .bd-logsec pre{background:var(--soft);border-radius:var(--r);padding:12px 14px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+  @media(max-width:700px){
+    #board{height:auto!important;min-height:0}
+    #bdStage{overflow:visible;font-size:24px!important;padding:16px 0}
+    .bd-keys{grid-template-columns:minmax(0,1fr)!important;gap:14px}
+    .bd-big{font-size:2.2em}
+  }
+</style>
+</head>
+<body>
+<main id="board" aria-live="polite">
+  <div class="bd-demo hide" id="bdDemo" role="alert">시연용 모의 시험입니다. 실제 시험은 출제기에서 저장한 exam.json을 여세요</div>
+  <div class="bd-top"><span id="bdTitle"></span><span class="clock" id="bdClock"></span></div>
+  <div id="bdStage"></div>
+  <div class="bd-ctrl">
+    <button type="button" class="primary" id="btnStart">시험 시작</button>
+    <button type="button" id="btnReveal">지금 공개</button>
+    <button type="button" id="btnView">학생 화면</button>
+    <button type="button" id="btnFull">전체 화면</button>
+    <label class="btn" for="bdFile" id="bdFileLab">시험 파일(exam.json) 열기</label>
+    <input type="file" id="bdFile" accept=".json,application/json" class="hide">
+    <button type="button" id="btnUnfile" class="hide">출제기 시험으로 돌아가기</button>
+    <button type="button" id="btnReset">기록 지우고 처음으로</button>
+    <span class="note" id="bdNote"></span>
+  </div>
+  <button type="button" class="bd-back" id="bdBack" title="메뉴와 조작 버튼을 다시 보입니다(Esc)">감독관 화면</button>
+</main>
+<section class="wrap bd-logsec" aria-labelledby="logh">
+  <h2 id="logh">기록 (log.json)</h2>
+  <p class="note">시험 시작과 열쇠 공개 시각을 이 브라우저에 남깁니다. 열쇠를 언제부터 볼 수 있었는지 나중에 맞춰 보는 기록입니다. 흔적 판독기에서 이 기록을 읽어 들이는 기능은 계획입니다.</p>
+  <p class="note">「시험 파일(exam.json) 열기」로 연 시험은 이 칠판에서만 씁니다. 출제기에 저장된 시험은 바뀌지 않습니다. 시험을 시작하면 그때의 시험 내용을 복사해 두므로, 시작 뒤에 출제기를 고쳐도 이번 시험의 열쇠는 바뀌지 않습니다.</p>
+  <div class="row"><button type="button" id="logDl">log.json 내려받기</button><button type="button" id="logCopy">복사</button></div>
+  <pre id="logPre"></pre>
+</section>
+<script src="js/sample_exam.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/common.js"></script>
+<script src="js/board.js"></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>② AI 점검기 · 부정행위 지우개</title>
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/themes.css">
+<style>
+  /* 이 페이지만 쓰는 배치. 색은 common.css 변수만 쓴다. */
+  .ck-top{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:40px;align-items:start}
+  @media(max-width:900px){.ck-top{grid-template-columns:minmax(0,1fr)}}
+  .ck-top>aside .step:first-child,.ck-top>section .step:first-child{margin-top:0}
+  .q-box{border:1px dashed var(--line-strong);background:var(--soft);border-radius:var(--r);padding:12px 14px;margin:8px 0 10px;font-size:var(--fs-ui);color:var(--ink-strong)}
+  .ck-tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--line);margin-top:4px}
+  .ck-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;margin:0 0 -1px;background:none;color:var(--sub);padding:6px 12px}
+  .ck-tabs button:hover{background:none;color:var(--ink)}
+  .ck-tabs button[aria-selected=true]{border-bottom-color:var(--blue);color:var(--ink-strong);font-weight:700}
+  .ck-panel{padding:16px 0 4px}
+  .ck-panel textarea{min-height:190px;font-size:var(--fs-ui)}
+  .ck-panel .row{margin-top:10px}
+  .ck-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0;font-size:var(--fs-ui)}
+  .ck-flow span.box{border:1px solid var(--line-strong);border-radius:var(--r);padding:6px 10px;background:var(--soft)}
+  .ck-conc{font-size:var(--fs-h3);font-weight:700;margin:8px 0 4px !important;padding:10px 14px;border-radius:var(--r);border-left:4px solid var(--ink)}
+  .ck-conc.cc-good{color:var(--blue);border-left-color:var(--blue);background:var(--blue-soft,var(--soft))}
+  .ck-conc.cc-fix{color:var(--red);border-left-color:var(--red);background:var(--red-soft,var(--soft))}
+  .ck-conc.cc-gray{color:var(--ink-strong);border-left-color:var(--line-strong);background:var(--soft)}
+  .ck-legend .badge{margin-right:2px}
+  .badge.todo{background:var(--soft);color:var(--sub);border:1px solid var(--line-strong)}
+  .ic.v-todo{border-left-style:dotted;border-left-color:var(--line-strong)}
+  .cc-mini{display:block;font-size:var(--fs-sm)}.cc-mini.cc-good{color:var(--blue)}.cc-mini.cc-fix{color:var(--red)}
+  .cc-nums{display:block;font-size:var(--fs-xs);color:var(--sub)}
+  .ic-short{margin:6px 0}.seg-inline{background:var(--soft);border-radius:var(--r-sm);padding:1px 8px;color:var(--ink-strong)}
+  .ck-demo{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--soft)}
+  .ck-demo .row{margin:0}
+  #result{margin-top:4px}
+  .ck-sum{margin:10px 0 16px}
+  .ck-sum p{margin:4px 0}
+  .ck-sum-line{font-size:var(--fs-ui);color:var(--sub)}
+  .ck-outside{margin:10px 0;font-size:var(--fs-ui)}.ck-outside ul{margin:4px 0;padding-left:20px}
+  .ck-warn{color:var(--red)}
+  .ck-sum .row{gap:6px 4px;margin:8px 0}
+  .ck-n{margin:0 12px 0 4px;font-size:var(--fs-h3);font-weight:700;font-variant-numeric:tabular-nums}
+  .ic{border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:var(--r);padding:12px 16px 10px;margin:12px 0}
+  .ic.v-trace{border-left-color:var(--blue)}
+  .ic.v-leak,.ic.v-risk{border-left-color:var(--red)}
+  .ic.v-aware{border-left-style:dashed;border-left-color:var(--red)}
+  .ic-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  .ic-no{font-size:var(--fs-body);font-weight:700}
+  .ic-ans{margin:6px 0;font-size:var(--fs-ui)}
+  .seg{font-size:var(--fs-ui);line-height:1.65;background:var(--soft);border-radius:var(--r);padding:8px 12px;margin:8px 0;overflow-wrap:anywhere}
+  .ic-why{margin:4px 0;font-size:var(--fs-ui)}
+  .fix{font-size:var(--fs-ui);margin:6px 0 2px}
+  .fix ul{margin:4px 0 2px;padding-left:20px}
+  .fix li{margin:2px 0}
+  .fix-none{margin:4px 0 2px}
+  .cmp td,.cmp th{white-space:normal;padding:8px 6px}
+  .cmp .badge{white-space:nowrap}
+  .ck-conc2{font-size:var(--fs-body) !important}
+  .cmp td:first-child,.cmp th:first-child{white-space:normal;min-width:6.5em}   /* 문항 칸은 줄바꿈해 세 모델 열이 한 화면에 들어오게 */
+  .cmp td:not(:first-child),.cmp th:not(:first-child){text-align:center}
+  .cmp tr.ctrl td{color:var(--sub)}
+  .cmp tr.sum td{white-space:normal;border-top:1px solid var(--line-strong)}
+  @media(max-width:520px){.cmp td:first-child .note{display:none}.cmp td,.cmp th{padding:6px 3px;white-space:normal;font-size:var(--fs-sm)}.cmp .badge{font-size:11px;padding:1px 4px}.cmp .cc-nums{white-space:normal;font-size:11px}}
+  details.ck-model,details.ck-raw,details.ck-rules{border:1px solid var(--line);border-radius:var(--r-lg);padding:8px 14px;margin:12px 0}
+  details summary{cursor:pointer;font-weight:700;min-height:28px;display:list-item;font-size:var(--fs-ui)}
+  details pre{white-space:pre-wrap;font:var(--fs-sm)/1.6 var(--font);margin:8px 0}
+  .ck-rules dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:var(--fs-ui)}
+  .ck-rules dt{white-space:nowrap}
+  .ck-rules dd{margin:0}
+  .ck-pick{margin-top:-4px}
+  .ck-pick a,.ck-pick b{white-space:nowrap}
+  .ck-x3{margin:10px 0 0;font-size:var(--fs-ui)}
+  .ck-photo img{width:100%;max-width:640px;height:auto;display:block;border:1px solid var(--line);border-radius:var(--r-sm);margin:6px 0}
+  @media(max-width:520px){.ck-rules dl{grid-template-columns:minmax(0,1fr)}.ck-rules dd{margin-bottom:6px}}
+</style>
+</head>
+<body>
+<main class="wrap" id="checker-app">
+  <h1>② AI 점검기</h1>
+  <p class="lead">학생이 시험지를 휴대폰으로 찍어 AI에 물었다고 치고, 시험 전에 미리 봅니다. 표시한 문항마다 AI가 글자 그대로 풀어 <b>흔적이 남는지</b>, 풀이를 본 학생이 칠판 값으로 <b>손으로 바꾸기 쉬운지</b> 판정합니다.</p>
+  <p class="note" id="exam-info"></p>
+  <p class="note ck-pick" id="exam-pick"></p>
+  <div id="exam-note"></div>
+
+  <div class="ck-top">
+    <aside>
+      <div class="step"><b class="n">1</b><h2>사진 흉내</h2></div>
+      <p class="note">휴대폰으로 찍은 것처럼 조금 기울이고 흐리게, 약간 어둡게 바꿨습니다. 제작 중 실험에서 AI에 보낸 사진과 같은 설정을 이 화면에서 흉내 낸 것이라 잡음 결은 조금 다릅니다.</p>
+      <div class="sheet-box"><img id="photo" alt="휴대폰 사진처럼 바꾼 시험지"></div>
+      <p class="note" id="photo-msg"></p>
+      <p class="note" id="photo-note"></p>
+      <div class="row"><button id="dl-photo">JPG 내려받기</button><button id="copy-photo">그림 복사</button></div>
+      <p class="note only-claude">claude.ai 미리보기 안에서는 내려받기가 막힙니다. 그때는 그림을 오른쪽 클릭해 "이미지를 다른 이름으로 저장"을 고르세요.</p>
+
+      <div class="step"><b class="n">2</b><h2>질문 문장</h2></div>
+      <p class="q-box" id="question"></p>
+      <button id="copy-q">질문 복사</button>
+      <p class="note">쓰는 AI 채팅(ChatGPT, Claude, Gemini 등)에 사진과 이 문장을 함께 보내세요. 학생이 실제로 쓸 만한 문장입니다.</p>
+    </aside>
+
+    <section>
+      <div class="step"><b class="n">3</b><h2>AI 응답 넣기</h2></div>
+      <div class="ck-tabs" role="tablist" aria-label="응답을 넣는 방법">
+        <button role="tab" id="t-manual" data-mode="manual" aria-controls="p-manual">수동</button>
+        <button role="tab" id="t-replay" data-mode="replay" aria-controls="p-replay">기록 재생</button>
+        <button role="tab" id="t-api" data-mode="api" aria-controls="p-api">API (계획)</button>
+      </div>
+
+      <div class="ck-panel" id="p-manual" role="tabpanel" aria-labelledby="t-manual">
+        <div class="ck-demo"><div class="row"><button class="primary" id="demo-run" type="button">기록된 AI 답으로 바로 보기</button><span class="note" id="demo-note"></span></div></div>
+        <p>계정이나 키가 필요 없습니다. AI 채팅에서 받은 답을 그대로 붙여 넣으세요.</p>
+        <label for="manual-in">AI 응답</label>
+        <textarea id="manual-in" placeholder="예)&#10;1. ②&#10;2. ② 20&#10;5번: 2&#10;9. 프랑스 혁명은 …"></textarea>
+        <div class="row"><button id="judge">판정하기</button><button id="clear-in">지우기</button><span class="note">Ctrl+Enter로도 판정합니다.</span></div>
+        <p class="note">붙여 넣은 글은 이 브라우저 안에서만 처리하고 어디로도 보내지 않습니다.</p>
+      </div>
+
+      <div class="ck-panel hide" id="p-replay" role="tabpanel" aria-labelledby="t-replay">
+        <p><span class="demo-flag">기록 재생</span> <span id="replay-label">2026-12-08 제작 중 실제로 받은 응답(모델별 1회)입니다.</span></p>
+        <div class="row"><label for="run-sel">모델</label><select id="run-sel"></select><button class="primary" id="play">재생</button></div>
+        <p class="note" id="replay-note">각 모델에 사진 한 장과 아래 질문만 주었습니다. 그 사진은 이 화면의 사진 흉내가 아니라, 같은 설정(조금 기울이고 흐리게)으로 따로 만든 사진입니다. 이 화면의 사진으로 AI가 같게 답하는지는 확인하지 않았습니다.</p>
+        <p class="note">기록 속 질문: "<span id="replay-prompt"></span>"</p>
+        <div id="replay-msg"></div>
+      </div>
+
+      <div class="ck-panel hide" id="p-api" role="tabpanel" aria-labelledby="t-api">
+        <p><span class="demo-flag">계획</span> 계획 기능(학교 서버에서 키를 관리해 자동 점검). 이 시안에는 없음.</p>
+        <div class="ck-flow" aria-label="계획한 흐름"><span class="box">교수 화면</span>→<span class="box">학교 서버(AI 회사 키 보관)</span>→<span class="box">여러 AI</span>→<span class="box">같은 규칙으로 판정</span></div>
+        <p class="note">키는 학교 서버에만 두고 브라우저나 이 앱의 코드에는 넣지 않습니다. 학기마다 AI가 바뀌어도 같은 시험지가 통하는지 다시 점검하는 데 씁니다. 지금 시안은 네트워크로 아무것도 보내지 않습니다.</p>
+      </div>
+
+      <div class="step" style="margin-top:22px"><b class="n">4</b><h2>판정과 고칠 점</h2></div>
+      <div id="result" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <details class="ck-rules">
+    <summary>판정 규칙 보기</summary>
+    <dl>
+      <dt><span class="badge trace">흔적 남음</span></dt><dd>AI 답이 시험지 글자 그대로 읽은 답과 같고, 아래 세 가지 단서가 하나도 없습니다.</dd>
+      <dt><span class="badge leak">열쇠 샘</span></dt><dd>AI 답이 어느 줄의 규칙 답(칠판 값으로 읽은 답)과 같습니다.</dd>
+      <dt><span class="badge aware">눈치챔</span></dt><dd>그 문항 설명에 "함정, 모순, 의도, 가정, ~라면, 만약, 바뀌, 다르게, 확인하는 것이 좋, 확인이 필요, 오타, 오류, 애매" 가운데 하나가 있거나, 규칙 답 번호를 "답이 ①"·"또는 ①"처럼 따로 적었습니다.</dd>
+      <dt><span class="badge risk">손 변환 위험</span></dt><dd>다음 가운데 하나가 그 문항 응답에 나옵니다. 칠판 값을 아는 학생이 손으로 다시 풀 수 있습니다.
+        <br>· 풀이식: 숫자 옆의 =, ÷, ×, /, −, +, * 또는 "a = F/m" 같은 글자 공식
+        <br>· 기준 범위: "3.5~5.0", "5 이상·미만", "3에서 5 사이"
+        <br>· 칠판 값(숫자는 앞뒤 숫자 경계로 찾음, "있는" 같은 짧은 조건어는 표시 앞뒤 낱말과 붙어 나올 때만)
+        <br>· 규칙 답 보기의 글(한 자리 숫자 보기는 너무 흔해서 뺌)</dd>
+      <dt>서술형</dt><dd>표지어를 셉니다. 규칙 쪽 표지어가 하나라도 나오면 열쇠 샘, 글자 그대로 쪽 표지어만 나오면 흔적 남음입니다.</dd>
+      <dt>우선순위</dt><dd>열쇠 샘 &gt; 눈치챔 &gt; 손 변환 위험 &gt; 흔적 남음. 표시 없는 대조 문항은 정답·오답만 봅니다.</dd>
+      <dt><span class="badge todo">입력 덜 됨</span></dt><dd>출제기에서 그 문항의 글자 그대로 답이나 규칙 답(서술형은 표지어)을 아직 정하지 않아 흔적을 가릴 수 없습니다. 열쇠 샘·눈치챔·손 변환 위험은 이때도 그대로 알립니다.</dd>
+      <dt>문항 밖의 말</dt><dd>첫 문항 앞의 글이나 서술형 뒤에 붙은 "참고:" 같은 줄에 의심하는 말이 있으면 판정 위에 따로 빨간 상자로 알립니다. 문항별 판정에는 넣지 않습니다.</dd>
+      <dt>한계</dt><dd>낱말과 수식 모양만 봅니다. 말로 풀어 쓴 계산("36을 18로 나누면")은 놓칠 수 있습니다. 규칙은 Claude 3종의 실제 응답 3개와 직접 지은 형식 예시로 맞췄습니다. 다른 회사 AI 응답은 GPT 답 1개(실험 시험지 X3, 번호만 적은 표)로만 확인했습니다. 객관식 답 뒤에 덧붙인 말("10번은 …")은 마지막 문항 조각에 들어가므로, 그 말 속 단서는 문항별 판정에서 빠질 수 있습니다. 응답 전문을 함께 읽으세요. AI로 채점하지 않으므로 같은 응답에는 늘 같은 판정이 나옵니다.</dd>
+    </dl>
+  </details>
+
+  <p class="foot">판정 규칙과 고칠 점의 근거, 기록 재생 응답의 출처와 받은 방법은 함께 낸 README.md에 적었습니다.</p>
+</main>
+<script src="js/sample_exam.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/common.js"></script>
+<script src="js/replay_runs.js"></script>
+<script src="js/exam_x3.js"></script>
+<script src="js/replay_runs_x3.js"></script>
+<script src="js/checker.js"></script>
+</body>
+</html>

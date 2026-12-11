@@ -1,0 +1,50 @@
+/* 화면 시안: "시험지(paper)" 하나로 정했다(2026-12-11). 다른 시안(감독 문서·관제실·노션식)과 시안 고르기 메뉴는 지웠다
+   (지우기 전 판: 백업/앱_1211_시안고정전/). 모든 HTML의 <html>에 data-theme="paper"가 붙어 있다.
+   글꼴은 인터넷 없이 보이도록 fonts/ 폴더의 원본 TTF를 그대로 불러온다(파일 내용은 고치지 않았다).
+   - IBM Plex Sans KR(본문) Regular·Bold, IBM Plex Mono(숫자) Regular·Medium: SIL OFL 1.1, Reserved Font Name "Plex", 전문 fonts/OFL_IBMPlex.txt
+   - Hahmlet(제목, 가변 굵기 100~900): SIL OFL 1.1, 전문 fonts/OFL_Hahmlet.txt
+   화면이 쓰는 굵기는 400·700·800뿐이다. 800은 Bold(700)로 보인다. */
+@font-face{font-family:"IBM Plex Sans KR";src:url("../fonts/IBMPlexSansKR-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Sans KR";src:url("../fonts/IBMPlexSansKR-Bold.ttf") format("truetype");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Hahmlet";src:url("../fonts/Hahmlet-wght.ttf") format("truetype");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("../fonts/IBMPlexMono-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("../fonts/IBMPlexMono-Medium.ttf") format("truetype");font-weight:500;font-style:normal;font-display:swap}
+
+/* claude.ai 페이지 안에서만 보이는 안내(내려받기·인쇄가 막힌다는 말 등). js/common.js가 html에 in-claude를 붙인다. */
+html:not(.in-claude) .only-claude{display:none!important}
+
+/* ───────── 시안 "시험지"(2026-12-11 오후 색 바꿈): 흰 바탕 + 한양 블루. 배치·글꼴·글씨 크기는 그대로다 ─────────
+   사용자 지시(12-11): "클로드 색(따뜻한 베이지)이 아니라 한양대 홈페이지 느낌, 기본은 흰색, 시험지 그림만 옅은 회색 네모 위에".
+   - 한양 블루 #0E4A84: 한양대 「색상 및 서체」 2021 색상표(Pantone 541C)와 현재 홈페이지 공지 띠의 실제 값(조사/한양대_색상_로고.md).
+   - 옅은 회색 #F3F5F7: 한양대 홈페이지가 넓은 면에 쓰는 회색. 시험지 그림 둘레(.sheet-box)와 옅은 칸에 쓴다.
+   - 선 #E3E8EE(차가운 회색 가는 선)는 Stripe식 hairline을 참고했다. 파랑은 면이 아니라 포인트(버튼·선택 표시·링크)에만 쓴다.
+   - 빨강은 전처럼 흔적·주의 표시에만 쓴다. */
+html[data-theme=paper]{
+  --bg:#ffffff; --card:#fff; --soft:#f3f5f7; --hover:#eef1f5; --line:#e3e8ee; --line-strong:#c3cbd5;
+  --ink:#25282c; --ink-strong:#111316; --sub:#5d6570;
+  --blue:#0e4a84; --blue-2:#0b3d6e; --blue-soft:#e8f0f8; --red-soft:#fbeef0;
+  --font:"IBM Plex Sans KR",var(--sys); --font-head:"Hahmlet","Noto Serif KR",serif; --font-num:"IBM Plex Mono",ui-monospace,monospace;
+  --r-sm:2px; --r:3px; --r-lg:4px; --nav-bg:rgba(255,255,255,.96);
+}
+html[data-theme=paper] .top{border-bottom:1px solid var(--line);box-shadow:inset 0 3px 0 var(--blue)}
+html[data-theme=paper] .top a.tab{border-radius:0;background:none}
+html[data-theme=paper] .top a.tab:hover{color:var(--blue)}
+html[data-theme=paper] .top a.tab.on{background:none;color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}
+html[data-theme=paper] h1{font-size:32px;font-weight:700;letter-spacing:-0.02em;padding-bottom:14px;border-bottom:3px double var(--ink-strong);margin-bottom:14px}
+html[data-theme=paper] .step{border-bottom:1px solid var(--ink)}
+html[data-theme=paper] .step b.n{background:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:50%;font-family:var(--font-head);width:26px;height:26px;font-size:14px}
+html[data-theme=paper] .card{box-shadow:0 1px 2px rgba(16,32,56,.05),0 4px 14px rgba(16,32,56,.04)}
+html[data-theme=paper] .card.red{box-shadow:inset 3px 0 0 var(--red),0 1px 2px rgba(16,32,56,.05)}
+html[data-theme=paper] .card.blue{box-shadow:inset 3px 0 0 var(--blue),0 1px 2px rgba(16,32,56,.05)}
+html[data-theme=paper] th{border-bottom:1.5px solid var(--ink);color:var(--ink-strong)}
+html[data-theme=paper] .flow .name,html[data-theme=paper] .list-head h2{font-family:var(--font-head)}
+html[data-theme=paper] .flow a{background:var(--card)}
+html[data-theme=paper] .ck-tabs button[aria-selected=true]{border-bottom-color:var(--blue)}
+html[data-theme=paper] .bd-rowname{font-family:var(--font-head)}
+/* 시험지 그림은 흰 종이라 흰 바탕에서 묻힌다 → 옅은 회색 판 위에 올린다(한양대 홈페이지의 회색 네모 방식) */
+html[data-theme=paper] .sheet-box{background:var(--soft);border:1px solid transparent;border-radius:6px}
+html[data-theme=paper] .sheet-box canvas,html[data-theme=paper] .sheet-box img{box-shadow:0 1px 3px rgba(16,32,56,.12)}
+/* 이름표: 로고 대신 글자(한양대 로고는 디자인경영센터 협의 전이라 쓰지 않는다, 2026-12-11) */
+.top .brand .ks-mark{display:inline-block;width:12px;height:18px;border-radius:2px;background:var(--blue);transform:skewX(-14deg);margin-right:2px}
+.top .brand .ks-nm{font-family:var(--font-head);font-size:17px;font-weight:700;color:var(--ink-strong);letter-spacing:-0.01em}
+.top .brand .ks-team{font-size:var(--fs-xs);color:var(--sub);font-weight:400;margin-left:2px}
