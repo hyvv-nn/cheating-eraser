@@ -3,6 +3,8 @@
 한양대학교 에듀테크혁신팀 「AI 부정행위 방지 앱 개발 아이디어 공모전」 출품작(팀 텔냥이)의 MVP다.
 **한양대학교의 공식 서비스가 아니다.**
 
+실행 링크: https://hyvv-nn.github.io/cheating-eraser/ (계정·설치 없이 열린다)
+
 ## 무엇을 하나
 '열쇠 분리' 방식의 시험 도구다.
 
@@ -32,7 +34,7 @@
 - 2026-12-10 팀원이 OpenAI Codex CLI로 실험 시험지 사진을 풀린 답
 
 ## 실행
-- 이 저장소의 GitHub Pages 주소를 Chrome으로 연다.
+- https://hyvv-nn.github.io/cheating-eraser/ 를 Chrome으로 연다.
 - 또는 파일을 내려받아 `index.html`을 Chrome으로 연다. 인터넷이 없어도 된다.
 - 데이터는 그 브라우저의 저장 공간(localStorage)에만 남는다.
 
