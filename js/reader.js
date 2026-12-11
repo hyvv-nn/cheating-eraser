@@ -302,10 +302,10 @@
   }
   // 근거마다 '왜 살펴보나'(검토 5번). 밑줄 사라짐·덧그음의 까닭은 기획안에 따로 적힌 것이 없어 가능한 경우만 적었다(가정).
   const WHY = {
-    f1: "왜 살펴보나: 시험지 사진만 본 AI는 표시를 글자 그대로 읽어 이 답을 냅니다. 칠판을 본 학생은 보통 칠판 값으로 풀어 다른 답이 됩니다.",
-    f2: "왜 살펴보나: 자기 줄이 아닌 다른 줄의 칠판 값으로 푼 답입니다. 옆 줄 칠판을 잘못 봤거나 다른 줄 학생의 답을 봤을 때 나옵니다.",
-    near: "왜 살펴보나: 칠판 값을 문제지의 표시 옆에 적어 두면 그 문제지를 찍은 사진에 열쇠가 함께 실려, AI가 칠판대로 푼 답을 낼 수 있습니다. 그래서 시험 전에 '칠판 값은 문제지에 적지 말고, 메모는 답안지에'라고 안내한 행동입니다. 규칙을 잊은 정직한 학생도 적을 수 있어, 이것 하나만으로는 「참고」입니다.",
-    alter: "왜 살펴보나: 표시는 인쇄 때 정해진 자리라 시험 중에 바뀔 일이 적습니다. 표시를 지우거나 덧쓰면 그 자리에 다른 값을 적은 사진을 만들 수 있습니다. 실제로 무엇을 했는지는 아래 그림으로 직접 확인하세요."
+    f1: "왜 살펴보나: 사진만 본 AI가 낼 답입니다. 칠판을 본 학생은 보통 다른 답을 냅니다.",
+    f2: "왜 살펴보나: 다른 줄의 칠판 값으로 푼 답입니다. 옆 줄 값을 잘못 봤을 수도 있습니다.",
+    near: "왜 살펴보나: 밑줄 옆에 칠판 값을 적고 찍으면 AI도 칠판대로 풉니다. 그래서 메모는 답안지에 하라고 미리 알린 행동입니다. 깜빡한 학생도 적을 수 있어 이것 하나로는 「참고」입니다.",
+    alter: "왜 살펴보나: 밑줄은 인쇄 때 정해진 자리입니다. 지우거나 덧쓰면 다른 값이 적힌 사진을 만들 수 있습니다. 아래 그림으로 직접 보세요."
   };
 
   function card(s, kind) {
@@ -551,6 +551,7 @@
         if (mode === "bundled") { const img = await KS.loadImage(DEMO_PHOTOS.master); st.master = PaperDiff.prepareMaster(img, DEMO_PHOTOS.marks); }
         else if (mode === "file") {
           // 출제기가 내보낸 시험지 PNG(와 marks.json)를 그대로 원본으로 쓴다(검토 14번). 인쇄한 PC와 판독하는 PC의 글꼴이 달라도 위치가 맞는다.
+          await Sheet.ready(st.exam);
           const img = await KS.loadImage(st.masterPng.src), r = Sheet.render(st.exam);
           let marks = st.marksJson && Array.isArray(st.marksJson.marks) ? st.marksJson.marks : null;
           const markers = st.marksJson && Array.isArray(st.marksJson.markers) && st.marksJson.markers.length === 4 ? st.marksJson.markers : null;
@@ -561,6 +562,7 @@
           st.master = PaperDiff.prepareMaster(img, marks, markers ? { markers } : undefined);
         }
         else {
+          await Sheet.ready(st.exam);
           const r = Sheet.render(st.exam); st.master = PaperDiff.prepareMaster(r.canvas, r.marks);
           // 모의 시험인데 이 PC 글꼴로 그린 표시 위치가 시연용 원본과 다르면 알린다(합성 사진은 시연용 원본에 맞춰져 있음)
           if (isSample(st.exam) && window.DEMO_PHOTOS && JSON.stringify(r.marks.map(m => [m.x, m.y, m.w, m.h])) !== JSON.stringify(DEMO_PHOTOS.marks.map(m => [m.x, m.y, m.w, m.h])))

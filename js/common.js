@@ -10,14 +10,14 @@
   ];
   function nav(active) {
     const el = document.createElement("nav"); el.className = "top noprint";
-    // 이름표는 글자만 쓴다. 한양대 로고는 학교 규정상 디자인경영센터와 협의해야 해서 넣지 않았다(2026-12-11, 조사/한양대_색상_로고.md).
-    el.innerHTML = `<a class="brand" href="index.html"><span class="ks-mark" aria-hidden="true"></span><span class="ks-nm">부정행위 지우개</span><span class="ks-team">팀 텔냥이</span></a>` +
+    // 왼쪽 위: 한양대 국문 시그니처(사용자가 준 원본 img/hyu_initial_kor.svg) + 앱 이름. 2026-12-11 오후 사용자 지시로 로고를 넣고 팀 이름은 뺐다.
+    el.innerHTML = `<a class="brand" href="index.html"><img class="hyu" src="img/hyu_initial_kor.svg" alt="한양대학교"><span class="ks-sep" aria-hidden="true"></span><span class="ks-nm">부정행위 지우개</span></a>` +
       PAGES.slice(1).map(([h, t]) => `<a class="tab${h === active ? " on" : ""}" href="${h}">${t}</a>`).join("");
     document.body.prepend(el);
     // 화면 캡처 한 장만 돌아도 공식 도구로 보이지 않게 모든 화면 바닥에 한 줄을 둔다(검토 28번). 처음 화면은 자기 바닥 글에 이미 있다.
     if (!document.querySelector(".foot-official")) {
       const f = document.createElement("p"); f.className = "ks-foot noprint";
-      f.textContent = "한양대학교 「AI 부정행위 방지 앱 개발 아이디어 공모전」 출품작(팀 텔냥이) · 한양대학교의 공식 서비스가 아닙니다.";
+      f.textContent = "한양대학교 「AI 부정행위 방지 앱 개발 아이디어 공모전」 출품작 · 한양대학교의 공식 서비스가 아닙니다.";
       document.body.appendChild(f);
     }
   }

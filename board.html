@@ -79,8 +79,11 @@
 </main>
 <section class="wrap bd-logsec" aria-labelledby="logh">
   <h2 id="logh">기록 (log.json)</h2>
-  <p class="note">시험 시작과 열쇠 공개 시각을 이 브라우저에 남깁니다. 열쇠를 언제부터 볼 수 있었는지 나중에 맞춰 보는 기록입니다. 흔적 판독기에서 이 기록을 읽어 들이는 기능은 계획입니다.</p>
-  <p class="note">「시험 파일(exam.json) 열기」로 연 시험은 이 칠판에서만 씁니다. 출제기에 저장된 시험은 바뀌지 않습니다. 시험을 시작하면 그때의 시험 내용을 복사해 두므로, 시작 뒤에 출제기를 고쳐도 이번 시험의 열쇠는 바뀌지 않습니다.</p>
+  <p class="note">시작과 공개 시각은 이 브라우저에 기록됩니다.</p>
+  <details class="explain"><summary>설명</summary><div>
+    <p>열쇠를 언제부터 볼 수 있었는지 나중에 맞춰 볼 때 씁니다. 판독기가 이 기록을 읽어 들이는 기능은 아직 없습니다.</p>
+    <p>exam.json으로 연 시험은 이 칠판에서만 씁니다. 시작을 누르는 순간의 시험을 복사해 두니, 그 뒤에 출제기를 고쳐도 이번 열쇠는 안 바뀝니다.</p>
+  </div></details>
   <div class="row"><button type="button" id="logDl">log.json 내려받기</button><button type="button" id="logCopy">복사</button></div>
   <pre id="logPre"></pre>
 </section>

@@ -31,7 +31,7 @@
   .disclaim{font-size:var(--fs-sm);font-weight:700;margin:12px 0 6px}
   .review{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
   .review textarea{min-height:44px;flex:1 1 260px}
-  .review button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .review button.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
   .review .st{font-size:var(--fs-sm);color:var(--sub)}
   .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px;max-width:820px}
   .pair figure{margin:0}
@@ -73,14 +73,18 @@
 <body>
 <div class="wrap">
   <h1>③ 흔적 판독기</h1>
-  <p class="lead">시험이 끝난 뒤 흔적을 모읍니다. 서로 다른 흔적이 <b>2종 이상 겹칠 때만</b> "추가 확인 권장"에 올립니다. 부정행위를 판정하지 않습니다. 확인과 판단은 학내 절차가 합니다.</p>
+  <p class="lead">시험이 끝난 뒤 답안과 회수한 문제지에서 흔적을 모읍니다.</p>
+  <details class="explain"><summary>설명</summary><div>
+    <p>서로 다른 흔적이 두 가지 이상 겹친 학생만 「추가 확인 권장」에 올립니다. 하나뿐이면 「참고」에 둡니다.</p>
+    <p>부정행위를 가리는 도구가 아닙니다. 칠판을 깜빡한 학생도 AI와 같은 답을 냅니다. 확인은 교수와 학내 절차가 합니다.</p>
+  </div></details>
   <div id="mockbar" class="mockbar hide" role="status">모의 데이터로 시연 중입니다. 화면의 학생 30명과 회수 문제지 사진은 모두 가짜(합성)입니다.</div>
 
   <section class="card" aria-labelledby="h-in">
     <h2 id="h-in" style="margin-top:0">1. 자료 넣기</h2>
     <div class="row" style="margin-bottom:12px">
       <button id="btnMock" class="primary" type="button">모의 데이터로 시연</button>
-      <span class="note">모의 시험 + 가짜 학생 30명 + 합성 회수 문제지 사진 5장을 넣고 바로 판독합니다.</span>
+      <span class="note">지어낸 학생 30명과 회수 문제지 사진 5장으로 바로 판독합니다.</span>
     </div>
     <div class="inputs">
       <div class="f"><label for="fExam">시험(exam.json) · 비우면 지금 시험을 씁니다</label><input id="fExam" type="file" accept=".json,application/json"><span class="note" id="examName"></span></div>
@@ -95,11 +99,11 @@
           <option value="file">넣은 시험지 PNG(인쇄에 쓴 그림 그대로)</option>
           <option value="bundled">시연용 원본 그림(합성 사진·모의 시험 전용)</option>
         </select>
-        <span class="note">인쇄한 PC와 이 PC의 글꼴이 다르면 다시 그린 원본의 표시 위치가 어긋날 수 있습니다. 그때는 인쇄에 쓴 PNG와 marks.json을 넣으세요.</span>
+        <span class="note">표시 위치가 어긋나면 인쇄에 쓴 PNG와 marks.json을 넣으세요.</span>
       </div>
     </div>
     <details class="sample-csv"><summary>답 CSV 견본 보기</summary>
-      <p class="note">첫 줄에 열 이름을 둡니다: 좌석, 줄, 문항 번호(객관식은 고른 번호 1~5), 서술(학생이 쓴 글), 확인코드(답안지 확인 칸에 고른 번호). 학교 OMR 결과 파일의 실제 형식은 확인하지 못했습니다. 열 이름을 이 견본처럼 바꿔 CSV로 저장하면 읽습니다. 「답 CSV 양식 내려받기」는 지금 시험에 맞는 첫 줄을 줍니다.</p>
+      <p class="note">첫 줄은 열 이름입니다. 학교 OMR 파일 형식은 확인하지 못했으니, 열 이름을 견본처럼 바꿔 저장하세요. 「답 CSV 양식 내려받기」가 지금 시험에 맞는 첫 줄을 줍니다.</p>
       <div class="scroll" id="sampleCsv"></div>
     </details>
     <div class="row" style="margin-top:12px">
@@ -107,7 +111,7 @@
       <button id="btnTpl" type="button">답 CSV 양식 내려받기</button>
       <button id="btnTplCopy" type="button">양식 복사</button>
     </div>
-    <p class="note">판독 결과와 넣은 답·사진은 저장하지 않습니다(새로고침하면 다시 넣어야 합니다). [확인함]·[해당 없음]·메모만 이 PC에 남습니다(맨 아래 「이 PC에 남는 기록」).</p>
+    <p class="note">결과와 넣은 파일은 저장하지 않습니다. [확인함]과 메모만 이 PC에 남습니다.</p>
     <div class="status" id="status">아직 자료가 없습니다.</div>
     <div class="progress" id="progress" aria-live="polite"></div>
   </section>
@@ -123,7 +127,7 @@
       <label><input type="checkbox" id="optNear"> 표시 옆 필기를 근거로 셈</label>
       <label><input type="checkbox" id="optSummary"> 요약만 보기(개인 카드 숨김)</label>
     </div>
-    <p class="note">근거 종류: ① 답 패턴(AI 예상 답 일치·다른 줄 열쇠 일치. 둘 다 '규칙 착각'에서도 나올 수 있어 1종으로 셈) ② 회수 문제지 흔적(표시 옆 필기·표시 변경). 확인 코드는 근거가 아니라 해석을 돕는 정보입니다. 강의실 무선 경보(라이언 아이즈)는 구역 단위 정보라 개인 카드에 넣지 않습니다.</p>
+    <details class="explain"><summary>근거 종류</summary><div><p>① 답 패턴: AI가 낼 답과 같거나 다른 줄의 열쇠와 맞는 답. 칠판을 깜빡해도 나오니 둘을 합쳐 한 가지로 칩니다.</p><p>② 회수 문제지: 밑줄 옆 필기, 고쳐 쓴 표시.</p><p>확인 코드는 근거로 세지 않습니다. 라이언 아이즈의 무선 경보는 구역 단위라 개인 카드에 넣지 않습니다.</p></div></details>
   </section>
 
   <div id="out" class="hide">
@@ -164,18 +168,18 @@
     <details><summary>학생별 점수 표 펼치기</summary><div class="scroll"><table id="tblScore" class="mini"></table></div></details>
 
     <div class="list-head"><h2>8. 확인 기록 내보내기</h2></div>
-    <p class="note">[확인함]·[해당 없음]·메모는 이 브라우저에 저장됩니다. 학내 절차에 넘길 때 JSON으로 내보냅니다.</p>
+    <p class="note">학내 절차에 넘길 때 JSON으로 내보냅니다.</p>
     <div class="row"><button id="btnExport" type="button">JSON 내려받기</button><button id="btnCopy" type="button">JSON 복사</button></div>
   </div>
 
   <section class="card" id="storeBox" aria-labelledby="h-store">
     <h2 id="h-store" style="margin-top:0">이 PC에 남는 기록</h2>
-    <p class="note">이 화면은 [확인함]·[해당 없음]·메모만 이 브라우저에 남깁니다. 답 CSV·사진·판독 결과는 남기지 않습니다. 보관 기간이 끝나면 아래 버튼으로 지우세요. 학내 절차에 넘길 기록은 지우기 전에 「JSON 내려받기」로 받아 두세요.</p>
+    <p class="note">보관 기간이 끝나면 지우세요. 넘길 기록은 먼저 JSON으로 받아 두세요.</p>
     <p id="storeInfo"></p>
-    <div class="row"><button type="button" class="danger" id="btnWipe">이 PC에 저장된 판독 기록 지우기</button><span class="note">두 번 눌러야 지웁니다. 되돌릴 수 없습니다. 출제기의 시험과 칠판 기록은 지우지 않습니다.</span></div>
+    <div class="row"><button type="button" class="danger" id="btnWipe">이 PC에 저장된 판독 기록 지우기</button><span class="note">두 번 눌러야 지워집니다. 되돌릴 수 없습니다.</span></div>
   </section>
 
-  <p class="foot">흔적 판독기는 판정 도구가 아닙니다. 통계 경고는 그 자체로 부정행위의 증거가 아니며, 규칙을 잊은 정직한 학생도 같은 답을 낼 수 있습니다. 카드의 「자세히」 안에 있는 "우연이라면 약 1/N"은 문항끼리 서로 독립이라고 가정한 참고 계산이며, 규칙을 깜빡한 경우는 반영하지 않습니다. 회수 문제지 대조는 글씨를 읽지 않고 새로 생긴 잉크의 자리만 찾습니다.</p>
+  <p class="foot">카드의 "우연이라면 약 1/N"은 문항끼리 서로 독립이라고 보고 낸 어림값이고, 칠판을 깜빡한 경우는 넣지 않았습니다. 회수 문제지 대조는 글씨를 읽지 않고 새로 생긴 잉크 자리만 찾습니다.</p>
 </div>
 <script src="js/sample_exam.js"></script>
 <script src="js/sheet.js"></script>

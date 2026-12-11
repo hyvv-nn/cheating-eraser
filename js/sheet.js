@@ -125,6 +125,82 @@
     return top + rh * rows.length + Math.round(fs * 1.25);
   }
 
+  // 그래프(문항 오른쪽 상자). 지금은 막대그래프 하나만 그린다: chart = {kind:"bar", title, unit, labels:[], values:[]}.
+  // 막대 위에 값을 적어 사진에서도 읽히게 한다. 그래프 안에는 표시를 두지 않는다(표시는 문항 글에만).
+  // 돌려주는 값: 상자 바닥(y).
+  const CHART_W = 400, CHART_H = 220;
+  function hasChart(it) { return !!(it && it.chart && Array.isArray(it.chart.values) && it.chart.values.length); }
+  function drawChart(ctx, ch, x, top, fs) {
+    const w = CHART_W, h = CHART_H, small = Math.round(fs * 0.72);
+    ctx.save();
+    ctx.strokeStyle = "#000"; ctx.fillStyle = "#000"; ctx.lineWidth = 1.2;
+    ctx.strokeRect(x, top, w, h);
+    ctx.font = `${small}px ${SERIF}`; ctx.textAlign = "center";
+    const title = [ch.title, ch.unit ? `(단위: ${ch.unit})` : ""].filter(Boolean).join(" ");
+    ctx.fillText(title, x + w / 2, top + small + 10);
+    const px0 = x + 26, px1 = x + w - 26, pTop = top + small + 44, pBot = top + h - small - 16;
+    const vals = ch.values.map(Number), max = Math.max.apply(null, vals.concat([1]));
+    const n = vals.length, slot = (px1 - px0) / n, bw = slot * 0.52;
+    vals.forEach((v, i) => {
+      const cx = px0 + slot * (i + 0.5), bh = (pBot - pTop) * v / max;
+      ctx.fillStyle = "#bdbdbd"; ctx.fillRect(cx - bw / 2, pBot - bh, bw, bh);
+      ctx.strokeRect(cx - bw / 2, pBot - bh, bw, bh);
+      ctx.fillStyle = "#000";
+      ctx.fillText(String(ch.values[i]), cx, pBot - bh - 8);
+      ctx.fillText(String((ch.labels || [])[i] == null ? "" : ch.labels[i]), cx, pBot + small + 6);
+    });
+    ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px0 - 8, pBot); ctx.lineTo(px1 + 8, pBot); ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = "left"; ctx.font = `${fs}px ${SERIF}`;
+    return top + h;
+  }
+
+  // ───── 시험지 파일 모드(2026-12-11 추가) ─────
+  // exam.page = { src: 그림 dataURL, w, h, name } 이면 글로 문항을 그리지 않고, 교수가 넣은 시험지 그림(이미지·PDF 한 쪽)을
+  // 네 모서리 표식 안쪽에 맞춰 그린 뒤, 문항마다 고른 자리(item.box, 그림 기준 0~1 비율)에 밑줄을 긋는다.
+  // 그림은 비동기로 읽히므로, 쓰는 쪽은 먼저 Sheet.ready(exam)을 기다린다. 다 읽기 전에 그리면 result.pending = true.
+  const pageCache = {};
+  function hasPage(exam) { return !!(exam && exam.page && exam.page.src); }
+  function pageImg(src) { let im = pageCache[src]; if (!im) { im = new Image(); im.src = src; pageCache[src] = im; } return im; }
+  function ready(exam) {
+    if (!hasPage(exam)) return Promise.resolve(true);
+    const im = pageImg(exam.page.src);
+    if (im.complete && im.naturalWidth) return Promise.resolve(true);
+    return new Promise(ok => { im.addEventListener("load", () => ok(true), { once: true }); im.addEventListener("error", () => ok(false), { once: true }); });
+  }
+  // 시험지 그림이 놓이는 자리(표식과 겹치지 않게 안쪽 여백을 둔다)
+  function pageRect(pg) {
+    const pad = INSET + MK + 14, aw = W - 2 * pad, ah = H - 2 * pad;
+    const pw = Number(pg && pg.w) || 1240, ph = Number(pg && pg.h) || 1754;
+    const s = Math.min(aw / pw, ah / ph), w = pw * s, h = ph * s;
+    return { x: Math.round((W - w) / 2), y: Math.round((H - h) / 2), w: Math.round(w), h: Math.round(h) };
+  }
+  function boxToSheet(box, R) {
+    return { x: R.x + box.x * R.w, y: R.y + box.y * R.h, w: box.w * R.w, h: box.h * R.h };
+  }
+  function drawPageMode(ctx, exam, style) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    const R = pageRect(exam.page), im = pageImg(exam.page.src), loaded = im.complete && im.naturalWidth > 0;
+    if (loaded) ctx.drawImage(im, R.x, R.y, R.w, R.h);
+    else { ctx.fillStyle = "#888"; ctx.font = `28px ${SERIF}`; ctx.textAlign = "center"; ctx.fillText("시험지 그림을 불러오는 중…", W / 2, H / 2); ctx.textAlign = "left"; }
+    ctx.fillStyle = "#000";
+    markerRects().forEach(r => {
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      if (r.id === "TL") { ctx.fillStyle = "#fff"; ctx.fillRect(r.x + 18, r.y + 18, 20, 20); ctx.fillStyle = "#000"; }
+    });
+    const st = style === "bold" ? "underline" : style;          // 그림 글자는 굵게 할 수 없어 밑줄로 그린다
+    const marks = [];
+    (exam.items || []).forEach(it => {
+      const b = it.box; if (!b || !(b.w > 0) || !(b.h > 0)) return;
+      const tok = markToken(it.text); if (tok == null) return;
+      const q = boxToSheet(b, R), fs = q.h / 1.2;
+      drawMarkDecoration(ctx, st, q.x, q.y + q.h * 0.82, q.w, fs);
+      marks.push({ no: it.no, token: tok, x: Math.round(q.x - 6), y: Math.round(q.y - 4), w: Math.round(q.w + 12), h: Math.round(q.h + 10) });
+    });
+    return { marks, overflow: false, fontSize: null, contentBottom: R.y + R.h, page: R, pending: !loaded };
+  }
+
   // exam: exam.json 객체. opts.markStyle로 표시 모양을 덮어쓸 수 있다.
   // 돌려주는 값: { canvas, marks:[{no,token,x,y,w,h}], overflow, fontSize }
   function render(exam, opts) {
@@ -133,6 +209,7 @@
     const cv = opts.canvas || document.createElement("canvas");
     cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
+    if (hasPage(exam)) { const pr = drawPageMode(ctx, exam, style); pr.canvas = cv; return pr; }
     let result = null;
     for (const fs of [27, 25, 23, 21, 19]) {        // 넘치면 글씨를 줄인다
       result = drawAll(ctx, exam, style, fs);
@@ -170,7 +247,10 @@
       ctx.font = `${fs}px ${SERIF}`;
       const head = `${it.no}. `; const hw = ctx.measureText(head).width;
       ctx.fillText(head, LEFT, y);
-      const lines = layoutRuns(ctx, splitMark(it.text || ""), LEFT + hw, RIGHT, lineH);
+      // 그래프가 있으면 오른쪽에 그래프 상자를 두고, 문항 글과 보기는 왼쪽 칸에만 쓴다
+      const chart = hasChart(it), colR = chart ? RIGHT - CHART_W - 36 : RIGHT;
+      const chartBottom = chart ? drawChart(ctx, it.chart, RIGHT - CHART_W, Math.round(y - fs * 0.95), fs) : 0;
+      const lines = layoutRuns(ctx, splitMark(it.text || ""), LEFT + hw, colR, lineH);
       lines.forEach((ln, li) => {
         ln.forEach(u => {
           if (u.space) return;
@@ -191,13 +271,14 @@
         const ox0 = LEFT + hw + 10, gap = fs * 1.6; let ox = ox0;
         it.options.forEach((o, k) => {
           const s = `${CIRC[k] || (k + 1) + ")"} ${o}`; const w = ctx.measureText(s).width;
-          if (ox + w > RIGHT && ox > ox0) { y += lineH; ox = ox0; }
+          if (ox + w > colR && ox > ox0) { y += lineH; ox = ox0; }
           ctx.fillText(s, ox, y); ox += w + gap;
         });
         y += lineH;
       } else if (it.type === "essay") {
         y += Math.round(fs * 0.6);
       }
+      if (chart) y = Math.max(y, chartBottom + Math.round(fs * 1.1));
       y += Math.round(fs * 0.55);
     });
     ctx.font = `18px ${SERIF}`; ctx.textAlign = "center";
@@ -206,5 +287,5 @@
     return { marks, overflow: y > BOTTOM, fontSize: fs, contentBottom: y };
   }
 
-  window.Sheet = { W, H, render, markerRects, splitMark, markToken, plain, markSource, CIRC };
+  window.Sheet = { W, H, render, markerRects, splitMark, markToken, plain, markSource, CIRC, hasChart, hasPage, ready, pageRect };
 })();

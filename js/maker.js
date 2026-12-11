@@ -7,9 +7,9 @@
   const STYLES = [["underline", "밑줄"], ["wavy", "물결 밑줄"], ["box", "점선 상자"], ["dot", "위 점"], ["bold", "굵게"]];
   const SCORING = [
     // 기본값은 B(2026-12-11 코디네이터 결정, 기획안 검토 1번). A·C는 계속 고를 수 있다.
-    ["A", "두 해석 모두 정답", "글자 그대로 읽은 답과 칠판 값으로 읽은 답을 모두 정답으로 칩니다. 칠판을 못 본 학생도 손해가 없습니다."],
-    ["B", "규칙 답만 정답 (기본값)", "칠판 값으로 바꿔 읽은 답만 정답입니다. 칠판을 못 본 학생은 틀립니다."],
-    ["C", "열쇠 문항 제외", "표시한 문항은 점수에서 빼고, 흔적을 볼 때만 씁니다."]
+    ["A", "두 해석 모두 정답", "두 답 모두 정답. 칠판을 못 본 학생도 손해가 없습니다."],
+    ["B", "규칙 답만 정답 (기본값)", "칠판 값으로 읽은 답만 정답. 칠판을 못 본 학생은 틀립니다."],
+    ["C", "열쇠 문항 제외", "점수에서 빼고 흔적 볼 때만 씁니다."]
   ];
   const MARK_RE = /\{\{(.+?)\}\}/;
   const MARK_RE_G = /\{\{(.+?)\}\}/g;
@@ -393,6 +393,11 @@
     }
     const tok = mi.token.trim(), mtype = markType(tok);
     const keyOf = r => str(it.key && it.key[r]).trim();
+    // 시험지 파일 모드(그림 위 자리): 밑줄 글자를 아직 안 적었거나 자리를 안 고른 문항
+    if (exam.page && exam.page.src) {
+      if (tok === "?") add("todo", "밑줄 친 글자를 적으세요. 칠판에 '원래 글자 → 값'으로 그대로 나옵니다.");
+      if (!it.box) add("todo", "시험지 그림에서 밑줄 자리를 고르지 않았습니다. 2단계 그림에서 낱말을 끌어 네모로 감싸세요.");
+    }
     const missKey = rows.filter(r => !keyOf(r));
     if (missKey.length) add("todo", `${rowNames(missKey)} 칠판 값이 비어 있습니다.`);
     const same = rows.filter(r => keyOf(r) && keyOf(r) === tok);
@@ -537,6 +542,7 @@
     }
 
     function renderS1() {
+      renderPageInfo();
       $("#s1meta").innerHTML = `<div class="meta-grid">
         <label>시험 이름<input data-m="exam" data-fk="m-exam" value="${esc(exam.exam)}"></label>
         <label>과목·설명<input data-m="course" data-fk="m-course" value="${esc(exam.course)}"></label>
@@ -558,17 +564,25 @@
           <label class="ic-no"><input type="number" min="1" class="w-num" data-f="no" data-fk="no-${i}" value="${esc(it.no)}" aria-label="문항 번호">번</label>
           <label>유형 <select data-f="type" data-fk="type-${i}"><option value="mc"${it.type === "mc" ? " selected" : ""}>객관식</option><option value="essay"${it.type === "essay" ? " selected" : ""}>서술형</option></select></label>
           ${ans}
-          <span class="ic-mark">${marked ? `<span class="badge ok">표시: ${esc(mi.token)}</span>` : ""}</span>
+          <span class="ic-mark">${marked ? `<span class="badge ok">표시: ${esc(mi.token)}</span>` : ""}${it.chart ? ` <span class="badge" title="그래프 값은 exam.json에서 고칩니다">그래프</span>` : ""}</span>
           <button type="button" class="small" data-act="del-item" data-fk="del-${i}" title="두 번 누르면 지웁니다">문항 지우기</button>
         </div>
-        <textarea data-f="text" data-fk="text-${i}" rows="2" aria-label="${esc(it.no)}번 문항">${esc(it.text)}</textarea>
-        ${opts}</div>`;
+        ${hasPage() ? pageCardBody(it, i) : `<textarea data-f="text" data-fk="text-${i}" rows="2" aria-label="${esc(it.no)}번 문항">${esc(it.text)}</textarea>
+        ${opts}`}</div>`;
+    }
+    // 시험지 파일 모드: 문항 글·보기 글은 그림에 있으므로 보기 수만 받는다. 밑줄 자리·글자는 2단계에서 고친다.
+    function pageCardBody(it, i) {
+      const n = (it.options || []).length;
+      const cnt = it.type === "mc" ? `<label>보기 수 <select data-f="nopt" data-fk="nopt-${i}">${[2, 3, 4, 5].map(k => `<option value="${k}"${k === n ? " selected" : ""}>${k}개</option>`).join("")}</select></label>` : "";
+      return `<div class="row ic-page">${cnt}<span class="note">${it.box ? "밑줄 자리는 2단계 그림에서 고칩니다." : "그림 위 자리가 없는 문항입니다. 밑줄 없이 채점에만 씁니다."}</span></div>`;
     }
 
     function renderS2() {
       const styleSel = `<label class="row" style="color:var(--ink)">표시 모양
-        <select data-k3="style" data-fk="style">${STYLES.map(([v, t]) => `<option value="${v}"${exam.markStyle === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-        <span class="note">한국 시험지는 원래 밑줄(밑줄 친 ㉠)과 굵은 글씨를 쓰므로, 겹치면 점선 상자나 위 점도 고를 수 있습니다.</span>`;
+        <select data-k3="style" data-fk="style">${STYLES.filter(([v]) => !(hasPage() && v === "bold")).map(([v, t]) => `<option value="${v}"${exam.markStyle === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        <span class="note">시험지에 원래 밑줄이 많으면 다른 모양으로.</span>`;
+      const intro = $("#s2intro"); if (intro) intro.classList.toggle("hide", hasPage());
+      if (hasPage()) { renderS2Page(styleSel); return; }
       const legend = `<div class="legend"><span><span class="tok cand" style="cursor:default">후보</span> 숫자·조건어·이름 후보</span><span><span class="tok on" style="cursor:default">표시</span> 고른 표시</span></div>`;
       const lines = exam.items.map((it, i) => {
         const tk = tokenize(it.text);
@@ -594,16 +608,16 @@
       const settings = `<div class="set-grid">
         <span class="lab">줄 수</span>
         <div class="row"><select data-k3="rows" data-fk="rows" aria-label="줄 수">${[1, 2, 3, 4].map(n => `<option value="${n}"${rows.length === n ? " selected" : ""}>${n}개 (${ROWS_ALL.slice(0, n).join("·")})</option>`).join("")}</select>
-          <span class="note">좌석 줄마다 칠판 값을 다르게 줄 수 있습니다. 시험지의 「줄 ___」 칸에 자기 줄을 적습니다.</span></div>
+          <span class="note">학생은 시험지 「줄 ___」 칸에 자기 줄을 적습니다.</span></div>
         <span class="lab">열쇠 공개</span>
         <div class="row">시험 시작 <input type="number" min="0" max="300" class="w-num" data-k3="delay" data-fk="delay" value="${esc(exam.reveal.delay_min)}" aria-label="열쇠 공개 분"> 분 뒤
           <span class="note">처음부터 찍어 둔 사진에는 열쇠가 없게 합니다.</span></div>
         <span class="lab">확인 코드</span>
         <div><div class="row">답안지 <input type="number" min="1" class="w-num" data-k3="omr" data-fk="omr" value="${esc(c.omr_item == null ? "" : c.omr_item)}" aria-label="확인 코드 칸 번호"> 번 칸에 ${cans}</div>
-          <div class="note">칠판에만 띄우는 지시입니다(예: 답안지 20번 칸에 ③). 실제 문항이 없는 칸을 고르세요.</div></div>
+          <div class="note">칠판에만 띄우는 지시입니다. 문항이 없는 칸을 고르세요.</div></div>
         <span class="lab">채점 방식</span>
         <div>${SCORING.map(([v, t, why]) => `<label class="score-opt"><input type="radio" name="scoring" value="${v}" data-k3="scoring" data-fk="sc-${v}"${exam.scoring === v ? " checked" : ""}> <span><b>${v}</b> ${t} <span class="why">— ${why}</span></span></label>`).join("")}
-          <p class="note" id="scoreNote">B: 칠판 열쇠로 바꿔 읽은 답만 정답. AI 답을 옮기면 그 문항은 틀립니다. 시험 전에 학생 안내문으로 알리고, 첫 시험 전 연습 퀴즈를 권합니다.</p></div>
+          <p class="note" id="scoreNote">어느 쪽이든 시험 전에 학생 안내문으로 알립니다.</p></div>
       </div>`;
       const traps = [];
       exam.items.forEach((it, i) => { const mi = markInfo(it.text); if (mi.token != null) traps.push(keyCard(it, i, mi)); });
@@ -666,7 +680,7 @@
         r.marks.forEach(m => { ctx.strokeRect(m.x, m.y, m.w, m.h); ctx.fillText(String(m.no), m.x + m.w + 4, m.y + m.h); });
         ctx.restore();
       }
-      $("#pvInfo").textContent = `표시 ${r.marks.length}개 · 글자 크기 ${r.fontSize}px` + (r.overflow ? " · 한 장을 넘침" : "");
+      $("#pvInfo").textContent = r.page ? `표시 ${r.marks.length}개 · 넣은 시험지 그림` + (r.pending ? " (불러오는 중)" : "") : `표시 ${r.marks.length}개 · 글자 크기 ${r.fontSize}px` + (r.overflow ? " · 한 장을 넘침" : "");
       if (prevOverflow !== !!r.overflow) renderS4();
       return r;
     }
@@ -778,6 +792,127 @@
     function readBuf(file) { return new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsArrayBuffer(file); }); }
     function guarded(btn, run) { if (exam.items.length && !isSample()) twoStep(btn, run); else run(); }
 
+    // ----- 시험지 파일(이미지·PDF) 모드 (2026-12-11 추가) -----
+    // 교수가 가진 시험지 그림이나 PDF 한 쪽을 그대로 쓰고, 밑줄 그을 자리만 그림 위에서 네모로 고른다.
+    // 네모 하나 = 문항 하나(text "{{밑줄 글자}}", box는 그림 기준 0~1 비율). 칠판·점검기·판독기는 글 문항과 똑같이 쓴다.
+    const PAGE_MAX_W = 1240, PAGE_Q = 0.85;
+    let pdfDoc = null, pgSel = -1, pgDrag = null, pgImg = null;
+    const hasPage = () => !!(exam.page && exam.page.src);
+    function loadScript(src) { return new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error(src + "를 불러오지 못했습니다")); document.head.appendChild(sc); }); }
+    async function loadPdfJs() {
+      if (window.pdfjsLib && window.pdfjsWorker) return window.pdfjsLib;
+      // PDF.js 3.11.174(Apache-2.0, vendor/pdfjs/LICENSE). file://에서도 돌게 일꾼(worker)을 같은 화면에서 돌린다.
+      if (!window.pdfjsLib) await loadScript("vendor/pdfjs/pdf.min.js");
+      if (!window.pdfjsWorker) await loadScript("vendor/pdfjs/pdf.worker.min.js");
+      return window.pdfjsLib;
+    }
+    function whiteCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); return c; }
+    async function pdfPageCanvas(doc, n) {
+      const page = await doc.getPage(n), vp1 = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: Math.min(4, PAGE_MAX_W / vp1.width) });
+      const c = whiteCanvas(Math.round(vp.width), Math.round(vp.height));
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      return c;
+    }
+    function imageCanvas(img) {
+      const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, sc = Math.min(1, PAGE_MAX_W / iw);
+      const c = whiteCanvas(Math.round(iw * sc), Math.round(ih * sc)); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c;
+    }
+    function pageFromCanvas(c, name, pageNo, pages) { return { src: c.toDataURL("image/jpeg", PAGE_Q), w: c.width, h: c.height, name, pageNo, pages }; }
+    async function readPageFile(f) {
+      const isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+      if (isPdf) {
+        const lib = await loadPdfJs();
+        pdfDoc = await lib.getDocument({ data: new Uint8Array(await readBuf(f)), isEvalSupported: false }).promise;
+        return pageFromCanvas(await pdfPageCanvas(pdfDoc, 1), f.name, 1, pdfDoc.numPages);
+      }
+      if (!/^image\//.test(f.type) && !/\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name)) throw new Error("이미지(PNG·JPG)나 PDF 파일이 아닙니다");
+      pdfDoc = null;
+      return pageFromCanvas(imageCanvas(await KS.loadImage(await KS.readFileDataURL(f))), f.name, 1, 1);
+    }
+    function usePage(page) {
+      backupCurrent();
+      const base = blankExam();
+      base.exam = page.name.replace(/\.[^.]+$/, "") || "시험지 파일"; base.page = page; base.items = [];
+      exam = shapeExam(base); pgSel = -1; refresh();
+      Sheet.ready(normExam(exam)).then(() => { renderPreview(); drawPageEditor(); });
+      const t = `「${page.name}」${page.pages > 1 ? ` ${page.pageNo}쪽(전체 ${page.pages}쪽)` : ""}을 시험지로 넣었습니다. 2단계 그림에서 밑줄 그을 낱말을 끌어 네모로 감싸세요.`;
+      msg(t); KS.toast("시험지 파일을 넣었습니다");
+      if (!KS.saveExam(normExam(exam))) msg("시험지 그림이 커서 브라우저에 저장하지 못했습니다. 이 창을 닫지 말고 5단계에서 exam.json을 내려받아 두세요. 칠판과 판독기는 그 파일을 열 수 있습니다.", true);
+    }
+    async function switchPdfPage(n) {
+      if (!pdfDoc || !hasPage()) return;
+      const pg = pageFromCanvas(await pdfPageCanvas(pdfDoc, n), exam.page.name, n, pdfDoc.numPages);
+      exam.page = pg; exam.items = exam.items.filter(it => !it.box); pgSel = -1;
+      refresh(); Sheet.ready(normExam(exam)).then(() => { renderPreview(); drawPageEditor(); });
+      msg(`${n}쪽으로 바꿨습니다. 앞 쪽에서 고른 밑줄 자리는 지웠습니다.`);
+    }
+    function renderPageInfo() {
+      const el = $("#pageInfo"); if (!el) return;
+      if (!hasPage()) { el.innerHTML = ""; return; }
+      const pg = exam.page;
+      const pick = pdfDoc && pdfDoc.numPages > 1 ? ` · <label>쪽 <select id="pgNo" data-fk="pg-no">${Array.from({ length: pdfDoc.numPages }, (_, k) => `<option value="${k + 1}"${pg.pageNo === k + 1 ? " selected" : ""}>${k + 1}</option>`).join("")}</select></label> <button type="button" class="small" data-act="pg-page" data-fk="pg-page">이 쪽으로 바꾸기</button>` : "";
+      el.innerHTML = `<div class="pg-info">시험지 파일: <b>${esc(pg.name || "")}</b>${pg.pages > 1 ? ` · ${pg.pageNo}/${pg.pages}쪽` : ""}${pick}
+        <button type="button" class="small" data-act="pg-remove" data-fk="pg-remove" title="두 번 누르면 뺍니다">시험지 파일 빼기</button>
+        <div class="note">한 번에 한 쪽만 씁니다. 네 모서리 표식을 넣느라 원래 크기의 약 ${Math.round(Sheet.pageRect(pg).w / Sheet.W * 100)}%로 줄여 인쇄됩니다.</div></div>`;
+    }
+    function renderS2Page(styleSel) {
+      const rows = exam.items.map((it, i) => ({ it, i })).filter(o => o.it.box);
+      const list = rows.length ? `<table class="pg-list"><thead><tr><th>문항 번호</th><th>유형</th><th>밑줄 친 글자(시험지 그대로)</th><th></th></tr></thead><tbody>${rows.map(({ it, i }) => {
+        const tok = markInfo(it.text).token;
+        return `<tr data-i="${i}" class="${pgSel === i ? "sel" : ""}"><td><input type="number" min="1" class="w-num" data-pg="no" data-fk="pgno-${i}" value="${esc(it.no)}" aria-label="문항 번호"></td>
+          <td><select data-pg="type" data-fk="pgty-${i}"><option value="mc"${it.type === "mc" ? " selected" : ""}>객관식</option><option value="essay"${it.type === "essay" ? " selected" : ""}>서술형</option></select></td>
+          <td><input data-pg="tok" data-fk="pgtok-${i}" value="${esc(tok === "?" ? "" : tok)}" placeholder="예: 20, 대통령" aria-label="${esc(it.no)}번 밑줄 친 글자"></td>
+          <td><button type="button" class="small" data-act="pg-del" data-fk="pgdel-${i}">자리 지우기</button></td></tr>`;
+      }).join("")}</tbody></table>` : `<p class="note">아직 고른 자리가 없습니다.</p>`;
+      $("#s2body").innerHTML = `<div class="row">${styleSel}</div>
+        <p class="note">그림에서 밑줄 그을 낱말을 끌어서 네모로 감싸세요. 네모 하나가 문항 하나가 되고, 밑줄은 네모 바닥에 그어집니다.</p>
+        <div class="pg-wrap"><canvas id="pgEdit" aria-label="시험지 그림. 끌어서 밑줄 자리를 고릅니다"></canvas></div>${list}`;
+      const cv = $("#pgEdit"), pg = exam.page;
+      const dw = Math.min(1000, pg.w || 1000); cv.width = dw; cv.height = Math.round(dw * (pg.h || 1414) / (pg.w || 1000));
+      const pos = e => { const r = cv.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
+      cv.addEventListener("pointerdown", e => { pgDrag = { a: pos(e), b: pos(e) }; try { cv.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
+      cv.addEventListener("pointermove", e => { if (!pgDrag) return; pgDrag.b = pos(e); drawPageEditor(); });
+      cv.addEventListener("pointerup", e => {
+        if (!pgDrag) return; pgDrag.b = pos(e);
+        const box = dragBox(pgDrag); pgDrag = null;
+        if (box.w * (pg.w || 1000) < 6 || box.h * (pg.h || 1414) < 6) {          // 작게 누름 = 그 자리의 네모 고르기
+          const hit = exam.items.findIndex(it => it.box && box.x >= it.box.x && box.x <= it.box.x + it.box.w && box.y >= it.box.y && box.y <= it.box.y + it.box.h);
+          pgSel = hit; renderS2(); return;
+        }
+        addPageBox(box);
+      });
+      drawPageEditor();
+    }
+    function dragBox(d) { const x = Math.min(d.a.x, d.b.x), y = Math.min(d.a.y, d.b.y); return { x: +x.toFixed(5), y: +y.toFixed(5), w: +Math.abs(d.a.x - d.b.x).toFixed(5), h: +Math.abs(d.a.y - d.b.y).toFixed(5) }; }
+    function drawPageEditor() {
+      const cv = $("#pgEdit"); if (!cv || !hasPage()) return;
+      const ctx = cv.getContext("2d"), W2 = cv.width, H2 = cv.height;
+      if (!pgImg || pgImg.src !== exam.page.src) { pgImg = new Image(); pgImg.src = exam.page.src; }   // 끄는 동안 그림을 다시 읽지 않게 하나만 둔다
+      const im = pgImg;
+      const paint = () => {
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W2, H2);
+        ctx.drawImage(im, 0, 0, W2, H2);
+        ctx.font = "bold 15px 'Segoe UI', sans-serif"; ctx.textBaseline = "bottom";
+        exam.items.forEach((it, i) => {
+          const b = it.box; if (!b) return;
+          const col = i === pgSel ? cssVar("--red") : cssVar("--blue");
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+          ctx.strokeRect(b.x * W2, b.y * H2, b.w * W2, b.h * H2);
+          ctx.fillText(String(it.no), b.x * W2, b.y * H2 - 1);
+        });
+        if (pgDrag) { const b = dragBox(pgDrag); ctx.setLineDash([5, 4]); ctx.strokeStyle = cssVar("--red"); ctx.strokeRect(b.x * W2, b.y * H2, b.w * W2, b.h * H2); ctx.setLineDash([]); }
+      };
+      if (im.complete && im.naturalWidth) paint(); else { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W2, H2); im.onload = () => drawPageEditor(); }
+    }
+    function addPageBox(box) {
+      const no = exam.items.reduce((m, it) => Math.max(m, it.no || 0), 0) + 1;
+      exam.items.push(shapeItem({ no, type: "mc", field: "", family: "시험지 파일", text: "{{?}}", options: ["", "", "", ""], answer: {}, literal: null, box }, exam.rows));
+      pgSel = exam.items.length - 1; refresh();
+      const el = root.querySelector(`[data-fk="pgtok-${pgSel}"]`); if (el) el.focus();
+      msg(`${no}번 자리를 골랐습니다. 밑줄 친 글자를 적고, 3단계에서 줄마다 칠판 값과 답을 고르세요.`);
+    }
+
     // ----- 사건 연결 -----
     root.addEventListener("input", e => {
       const t = e.target;
@@ -791,12 +926,21 @@
           card.querySelector(".ic-mark").innerHTML = mi.token != null ? `<span class="badge ok">표시: ${esc(mi.token)}</span>` : "";
           refresh("s1");
         } else if (f === "opt") { it.options[+t.dataset.k] = t.value; refresh("s1"); }
+        else if (f === "nopt") { const k = +t.value; it.options = Array.from({ length: k }, (_, j) => (it.options || [])[j] || ""); shapeItem(it, exam.rows); refresh(); }
         else if (f === "no") { const v = toNum(t.value); if (v != null) { it.no = v; refresh("s1"); } }
         else if (f === "orig") {
           const v = toNum(t.value);
           if (markInfo(it.text).token != null) it.literal = v; else it.answer = v;
           shapeItem(it, exam.rows); refresh("s1");
         } else if (f === "type") { it.type = t.value; if (it.type === "mc" && !(it.options && it.options.length)) it.options = ["", "", "", ""]; shapeItem(it, exam.rows); refresh(); }
+        return;
+      }
+      if (t.dataset.pg) {
+        const tr = t.closest("tr[data-i]"), i = tr ? +tr.dataset.i : -1, it = exam.items[i]; if (!it) return;
+        pgSel = i;
+        if (t.dataset.pg === "no") { const v = toNum(t.value); if (v != null) { it.no = v; refresh("s2"); drawPageEditor(); } }
+        else if (t.dataset.pg === "tok") { const v = t.value.replace(/[{}]/g, "").trim(); it.text = "{{" + (v || "?") + "}}"; shapeItem(it, exam.rows); refresh("s2"); drawPageEditor(); }
+        else if (t.dataset.pg === "type") { it.type = t.value; if (it.type === "mc" && !(it.options && it.options.length)) it.options = ["", "", "", ""]; shapeItem(it, exam.rows); refresh(); }
         return;
       }
       const k3 = t.dataset.k3; if (!k3) return;
@@ -841,6 +985,9 @@
         case "marks-copy": KS.copy(marksJsonText()); break;
         case "undo-load": undoLoad(); break;
         case "notice-copy": KS.copy(noticeText(normExam(exam))); break;
+        case "pg-del": twoStep(b, () => { exam.items.splice(i, 1); pgSel = -1; refresh(); KS.toast("자리를 지웠습니다"); }); break;
+        case "pg-remove": twoStep(b, () => { delete exam.page; pdfDoc = null; exam.items = exam.items.filter(it => !it.box); pgSel = -1; refresh(); msg("시험지 파일을 뺐습니다. 그림 위에서 고른 문항도 함께 뺐습니다."); }); break;
+        case "pg-page": { const sel = $("#pgNo"); if (sel) twoStep(b, () => switchPdfPage(+sel.value).catch(err => msg("그 쪽을 그리지 못했습니다: " + err.message, true))); break; }
       }
     });
     // 미리보기 크게 보기(검토 27번)
@@ -865,6 +1012,15 @@
       } catch (err) { msg("파일을 읽지 못했습니다: " + err.message, true); }
       e.target.value = "";
     });
+    $("#pageFile").addEventListener("change", async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      msg(`「${f.name}」을 읽는 중입니다…`);
+      try {
+        const page = await readPageFile(f);
+        confirmFile(`지금 시험을 시험지 파일 「${f.name}」로 바꿉니다. 지금 문항은 모두 빠집니다.`, () => usePage(page));
+      } catch (err) { msg(`「${f.name}」을 읽지 못했습니다: ${err && err.message ? err.message : err}`, true); }
+      e.target.value = "";
+    });
     // 다른 탭(예: 판독기)에서 시험을 바꾸면 따라간다. 지금 글자를 치는 중이면 건너뛴다.
     window.addEventListener("storage", e => {
       if (e.key !== "ks:exam" || !e.newValue) return;
@@ -876,7 +1032,9 @@
     KS.nav("maker.html");
     refresh();
     updateUndo();
+    if (hasPage()) Sheet.ready(normExam(exam)).then(() => { renderPreview(); drawPageEditor(); });
     // 시험·시연용 손잡이(화면 동작은 바꾸지 않는다)
-    window.MakerUI = { get exam() { return exam; }, refresh, renderPreview, examJsonText, marksJsonText, preparePrint, toggleMark, clearMark, setRows, get lastRender() { return lastRender; } };
+    window.MakerUI = { get exam() { return exam; }, refresh, renderPreview, examJsonText, marksJsonText, preparePrint, toggleMark, clearMark, setRows, get lastRender() { return lastRender; },
+      readPageFile, usePage, addPageBox, switchPdfPage, get pdfPages() { return pdfDoc ? pdfDoc.numPages : 0; } };
   }
 }

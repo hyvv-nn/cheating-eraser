@@ -46,8 +46,8 @@
   .tok{display:inline;min-height:0;padding:2px 2px;border:0;border-radius:3px;border-bottom:2px solid transparent;background:none;font-size:var(--fs-body);line-height:1.5;color:var(--ink);cursor:pointer;transition:none}
   .tok:hover{background:var(--hover)}
   .tok:active{transform:none}
-  .tok.cand{background:var(--blue-soft);border-bottom:2px dashed var(--blue)}
-  .tok.on{background:var(--blue);color:#fff;border-bottom-color:var(--blue);font-weight:700}
+  .tok.cand{background:none;border-bottom:2px dashed color-mix(in srgb,var(--blue) 60%,transparent)}
+  .tok.on{background:var(--blue-soft);color:var(--blue);border-bottom:2px solid var(--blue);font-weight:400}
   .tp{font-size:var(--fs-body)}
   .set-grid{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px 16px;align-items:center;margin:12px 0 8px}
   .set-grid > .lab{font-weight:700;font-size:var(--fs-ui);color:var(--ink-strong)}
@@ -55,6 +55,15 @@
   .score-opt{display:flex;gap:8px;align-items:baseline;color:var(--ink);font-size:var(--fs-ui);margin:3px 0}
   .score-opt .why{color:var(--sub);font-size:var(--fs-sm)}
   .kcard{border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;margin:12px 0}
+  /* 시험지 파일(이미지·PDF) 모드 */
+  .pg-info{border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 14px;margin:10px 0;font-size:var(--fs-ui);display:block}
+  .pg-info .small{margin-left:6px}
+  .pg-wrap{border:1px solid var(--line);background:#f3f5f7;padding:8px;margin:8px 0 12px}
+  .pg-wrap canvas{display:block;width:100%;height:auto;background:#fff;cursor:crosshair;touch-action:none}
+  table.pg-list{border-collapse:collapse;width:100%;font-size:var(--fs-ui)}
+  table.pg-list th,table.pg-list td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+  table.pg-list tr.sel td{background:var(--blue-soft)}
+  table.pg-list input:not(.w-num){width:100%}
   .kcard h3{margin:0 0 8px;font-size:var(--fs-body);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
   .kcard .fam{font-size:var(--fs-xs);color:var(--sub);font-weight:400}
   .kcard table input,.kcard table select{width:100%}
@@ -101,7 +110,11 @@
 <body>
 <main class="wrap" id="maker">
   <h1>① 출제기</h1>
-  <p class="lead">평소 쓰던 문항에서 낱말이나 값 하나를 골라 표시만 해 둡니다. 그 표시의 진짜 값(열쇠)은 시험 중 칠판 화면에만 띄웁니다. 시험지에는 표시만 인쇄되고, 칠판 이야기는 한 글자도 들어가지 않습니다.</p>
+  <p class="lead">문항마다 낱말 하나에 밑줄을 긋고, 줄마다 칠판에 띄울 값을 정합니다.</p>
+  <details class="explain"><summary>설명</summary><div>
+    <p>시험지에는 밑줄만 인쇄됩니다. 칠판이나 열쇠 이야기는 시험지에 한 글자도 넣지 않습니다. 넣으면 AI가 눈치챕니다.</p>
+    <p>밑줄은 숫자나 있는/없는 같은 조건어에 긋는 게 좋습니다. 값이 바뀌면 답도 바뀌어야 하니까요.</p>
+  </div></details>
 
   <div class="mk-grid">
     <div class="mk-main">
@@ -112,11 +125,14 @@
           <button type="button" class="primary" data-act="load-sample" data-fk="load-sample">모의 시험 불러오기</button>
           <button type="button" data-act="new-exam" data-fk="new-exam">빈 시험으로 시작</button>
           <button type="button" data-act="undo-load" data-fk="undo-load" id="btnUndo" class="hide">바로 전 시험으로 되돌리기</button>
-          <span class="note">모의 시험은 시연용으로 지은 가짜 문항 9개입니다.</span>
+          <label class="btn" for="pageFile" data-fk="page-file">시험지 파일(이미지·PDF)</label>
+          <input type="file" id="pageFile" accept="image/*,.pdf,application/pdf" class="hide">
+          <span class="note">모의 시험은 지어낸 문항입니다.</span>
         </div>
+        <div id="pageInfo"></div>
         <details class="more" id="importBox">
-          <summary>다른 방법으로 넣기: 글 붙여 넣기 · CSV · exam.json</summary>
-          <p class="note">붙여 넣으면 지금 문항을 모두 바꿉니다. exam.json 내용을 그대로 붙여 넣어도 됩니다.</p>
+          <summary>붙여 넣기 · 파일</summary>
+          <p class="note">넣으면 지금 문항이 모두 바뀝니다.</p>
           <textarea id="pasteBox" aria-label="문항 붙여 넣기" placeholder="1. 다른 조건이 같을 때 가격이 내리면 수요량은?&#10;① 감소 ② 증가 ③ 변화 없음&#10;정답: 2&#10;&#10;2. 프랑스 혁명이 근대 시민사회의 형성에 끼친 영향을 서술하시오."></textarea>
           <div class="row" style="margin-top:6px">
             <button type="button" data-act="parse" data-fk="parse">나눠 넣기</button>
@@ -131,40 +147,40 @@ CSV 형식: 번호,유형,문항,보기1,보기2,보기3,보기4,보기5,정답 
         <div class="confirm-bar hide" id="fileConfirm" role="alert"><span id="fileConfirmText"></span><button type="button" class="danger" id="fileYes">바꾸기</button><button type="button" id="fileNo">취소</button></div>
         <div class="msg" id="s1msg" role="status"></div>
         <div id="s1meta"></div>
-        <details class="more"><summary>자세히: 문항 글 안의 표시 기호</summary><p class="note">문항 글 안에서 표시는 두 겹 중괄호로 감싸 적습니다(예: 물 {{18}} g). 2단계에서 낱말을 누르면 자동으로 들어가므로 직접 칠 필요는 없습니다.</p></details>
+        <details class="more"><summary>표시 기호</summary><p class="note">물 {{18}} g처럼 중괄호 두 겹으로 감싼 곳이 밑줄입니다. 2단계에서 낱말을 누르면 저절로 들어갑니다.</p></details>
         <div id="s1items"></div>
         <button type="button" data-act="add-item" data-fk="add-item">문항 추가</button>
       </section>
 
       <section class="stepbox" id="s2" aria-labelledby="s2h">
         <div class="step"><b class="n">2</b><h2 id="s2h">표시 고르기</h2></div>
-        <p class="note">문항마다 낱말 하나를 누르면 표시가 됩니다. 다시 누르면 지워집니다. 파란 바탕은 표시하기 좋은 후보입니다(숫자, 있는/없는 같은 조건어, 이름 같은 말). 후보는 단순 규칙으로 찾아서 빠지거나 틀릴 수 있습니다. 파랗지 않은 낱말도 누를 수 있습니다.</p>
+        <p class="note" id="s2intro">낱말을 누르면 밑줄, 다시 누르면 지웁니다. 점선은 후보인데 규칙으로 찾은 거라 빠진 것도 있습니다.</p>
         <div id="s2body"></div>
       </section>
 
       <section class="stepbox" id="s3" aria-labelledby="s3h">
         <div class="step"><b class="n">3</b><h2 id="s3h">열쇠 정하기</h2></div>
-        <p class="note">표시마다 칠판에 띄울 진짜 값과, 그 값으로 읽었을 때의 정답(규칙 답)을 적습니다. 글자 그대로 읽은 답은 AI가 사진만 보고 낼 것으로 보는 답입니다.</p>
+        <p class="note">줄마다 칠판 값과 그 값으로 읽은 정답을 적습니다. 글자 그대로 답은 사진만 본 AI가 낼 답입니다.</p>
         <div id="s3body"></div>
       </section>
 
       <section class="stepbox" id="s4" aria-labelledby="s4h">
         <div class="step"><b class="n">4</b><h2 id="s4h">경고</h2></div>
-        <p class="note">열쇠 문항을 만들 때 지킬 점을 단순 규칙으로 검사합니다. 놓치거나 틀리게 잡을 수 있으니 참고로만 보세요.</p>
+        <p class="note">규칙으로만 잡습니다. 참고만 하세요.</p>
         <div id="s4body"></div>
       </section>
 
       <section class="stepbox" id="sNotice" aria-labelledby="sNoticeH">
         <div class="step"><b class="n">+</b><h2 id="sNoticeH">학생 안내문</h2><span class="sub">시험 전에 알릴 글</span></div>
-        <p class="note">강의계획서나 LMS 공지에 붙여 넣어 시험 전에 알리세요. <b>시험지에는 넣지 않습니다.</b> 시험지에 안내가 있으면 AI가 장치를 알아채기 쉽습니다. 위 설정(표시 모양, 열쇠 공개 시각, 확인 코드, 채점 방식)에 맞춰 글이 바뀝니다.</p>
+        <p class="note">강의계획서나 LMS 공지에 붙입니다. 시험지에는 넣지 않습니다.</p>
         <div class="notice-box" id="noticeText"></div>
-        <div class="row"><button type="button" data-act="notice-copy" data-fk="notice-copy">안내문 복사</button><span class="note">처음 이 방식으로 시험을 볼 때는, 점수에 넣지 않는 연습 퀴즈를 한 번 먼저 보기를 권합니다.</span></div>
+        <div class="row"><button type="button" data-act="notice-copy" data-fk="notice-copy">안내문 복사</button><span class="note">처음이면 점수 없는 연습 퀴즈를 먼저 한 번.</span></div>
       </section>
     </div>
 
     <aside class="mk-side stepbox" id="s5" aria-labelledby="s5h">
       <div class="step"><b class="n">5</b><h2 id="s5h">미리보기·내보내기</h2><span class="save-state" id="saveState"></span></div>
-      <label class="chk"><input type="checkbox" id="showBoxes" checked><span>표시 위치에 빨간 상자 (화면에서만, 인쇄·PNG에는 안 나옴)</span></label>
+      <label class="chk"><input type="checkbox" id="showBoxes" checked><span>표시 위치 상자 (인쇄 안 됨)</span></label>
       <div class="sheet-box"><canvas id="preview" width="1240" height="1754" aria-label="시험지 미리보기 (누르면 크게 보기)" title="누르면 크게 봅니다"></canvas></div>
       <div class="pvinfo" id="pvInfo"></div>
       <div class="side-btns">
@@ -176,7 +192,7 @@ CSV 형식: 번호,유형,문항,보기1,보기2,보기3,보기4,보기5,정답 
         <button type="button" data-act="marks-copy">복사</button>
       </div>
       <p class="side-link"><a class="btn primary" href="board.html" target="_blank" rel="noopener" style="width:100%;justify-content:center">칠판 화면 열기</a></p>
-      <details class="more"><summary>내보내는 파일 설명</summary><p class="note">exam.json은 문항·정답·열쇠, marks.json은 시험지 그림에서 표시마다 인쇄된 위치입니다(흔적 판독기가 회수 문제지를 대조할 때 씁니다). 이 시험은 브라우저에 저장되어 칠판 화면과 다른 도구가 그대로 씁니다. 다른 PC의 칠판에서는 exam.json을 여세요.</p></details>
+      <details class="more"><summary>파일 설명</summary><p class="note">exam.json에는 문항과 정답, 열쇠가 들어 있습니다. marks.json은 밑줄이 인쇄된 자리라서 회수한 문제지를 맞춰 볼 때 씁니다. 다른 PC에서 칠판을 띄우려면 exam.json을 가져가 여세요.</p></details>
     </aside>
   </div>
 </main>

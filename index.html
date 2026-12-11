@@ -15,8 +15,9 @@
 @media(max-width:600px){.duo{grid-template-columns:minmax(0,1fr)}}
 .paper{font-family:'Batang','바탕',serif;font-size:16px;line-height:1.75;color:var(--ink-strong)}
 .paper u{text-decoration-thickness:1.5px;text-underline-offset:4px}
-.boardbox{background:var(--blue);color:#fff;font-size:17px;line-height:1.65;padding:12px 14px;border-radius:var(--r)}
-.boardbox b{color:#fff;border-bottom:2px solid #fff}
+.boardbox{background:var(--soft);color:var(--ink-strong);font-size:16px;line-height:1.8;padding:10px 14px;border-radius:var(--r);border-top:3px solid var(--blue)}
+.boardbox .rn{font-family:var(--font-head);font-weight:700;color:var(--blue);margin-right:4px}
+.boardbox u{text-decoration-thickness:1.5px;text-underline-offset:4px}
 .who{font-size:var(--fs-xs);color:var(--sub);margin-bottom:8px}
 .result{margin-top:12px;font-size:var(--fs-ui);line-height:1.75}
 .result .r{color:var(--red);font-weight:700}.result .b{color:var(--blue);font-weight:700}
@@ -37,7 +38,13 @@
 <body>
 <div class="wrap">
   <h1>부정행위 지우개</h1>
-  <p class="lead">'열쇠 분리' 방식의 시험 출제·감독·확인 도구다. 문제지에는 <b>표시</b>만 인쇄하고, 그 표시의 <b>뜻(열쇠)</b>은 시험 중 미리 정한 시각에 칠판·전자교탁 화면에만 띄운다. 열쇠가 뜨기 전에 문제지를 찍어 AI에 보내면 AI는 글자 그대로 풀고, 그 답이 흔적으로 남는다. 열쇠가 뜬 뒤에 다시 보내려면 감독관이 지켜보는 시간에 기기를 또 꺼내야 한다.</p>
+  <p class="lead">시험지에는 밑줄만 인쇄하고, 밑줄의 진짜 값은 정해진 시각에 칠판에만 띄웁니다.</p>
+  <details class="explain"><summary>설명</summary><div>
+    <p>밑줄 친 낱말의 값을 '열쇠'라고 부릅니다. 열쇠는 시험 시작 몇 분 뒤 전자교탁 화면에 뜨고, 줄마다 다릅니다.</p>
+    <p>그 전에 시험지를 찍어 AI에 보내면 AI는 인쇄된 글자대로 풉니다. 그 답을 옮겨 적은 문항은 틀리고, 틀린 모양이 답안지에 남습니다.</p>
+    <p>열쇠가 뜬 뒤에 다시 보내려면 기기를 한 번 더 꺼내야 합니다. 감독관은 그 시각을 미리 압니다.</p>
+    <p>2026-12-11 모의 시험 사진을 Claude 3종에 한 번씩 풀렸을 때 밑줄 객관식 15개 중 14개가 글자 그대로 답이었습니다. 5번에서는 Haiku와 Opus가 문장 모순을 짚고 바뀐 조건의 답 ①을 적었고, Opus는 ①을 골랐습니다. 풀이식이 함께 나와 손으로 고치기 쉬운 답도 10건 있었습니다. ② 점검기가 이런 문항을 찾습니다.</p>
+  </div></details>
 
   <div class="hero">
     <div>
@@ -47,48 +54,47 @@
           <div class="paper">6. 대한민국 헌법상<br><u>대통령</u>의 임기는?<br>① 4년 &nbsp;② 5년 &nbsp;③ 6년</div>
         </div>
         <div class="card">
-          <div class="who">칠판(전자교탁) · 시험 시작 10분 뒤</div>
-          <div class="boardbox">A줄 &nbsp;6번 <b>대통령</b> → 국회의원<br>B줄 &nbsp;6번 <b>대통령</b> → 헌법재판소 재판관</div>
+          <div class="who">칠판 · 시작 10분 뒤</div>
+          <div class="boardbox"><span class="rn">A줄</span> 6번 <u>대통령</u> → <b>국회의원</b><br><span class="rn">B줄</span> 6번 <u>대통령</u> → <b>헌법재판소 재판관</b></div>
         </div>
       </div>
       <div class="result card" style="margin-top:12px">
-        <div>교실에서 푼 A줄 학생: 국회의원의 임기 → 4년 → <span class="b">①</span></div>
-        <div>사진만 본 AI: 대통령의 임기 → 5년 → <span class="r">②</span> (글자 그대로 읽은 답)</div>
-        <div class="note" style="margin-top:6px">2026-12-08 제작 중에 앱의 모의 시험 사진을 Claude 3종(Haiku·Sonnet·Opus)에 풀렸을 때, 열쇠 문항 객관식 15개(5문항 × 3모델)가 모두 글자 그대로 답이었다. 다만 Opus는 1문항에서 문제의 모순을 짚고 바뀐 경우의 답도 함께 적었고, 풀이식이나 기준 범위가 드러나 칠판 값을 아는 학생이 손으로 바꾸기 쉬운 경우가 5건(Sonnet 2·Opus 3) 있었다. ② 점검기는 이런 문항을 찾아 고칠 점을 알려 준다. 2026-12-10 팀원이 다른 회사 AI인 GPT(Codex CLI)에 실험 시험지 X3 사진을 풀렸을 때도 표시 문항 7개가 모두 글자 그대로 답이었다. 자세한 것은 ② AI 점검기의 「기록 재생」.</div>
+        <div>A줄 학생: 국회의원의 임기 → 4년 <span class="b">①</span></div>
+        <div>사진만 본 AI: 대통령의 임기 → 5년 <span class="r">②</span></div>
+        <div class="note" style="margin-top:6px">모의 시험 사진을 Claude 3종에 풀렸을 때 셋 다 ②를 골랐습니다(2026-12-11).</div>
       </div>
     </div>
     <div>
-      <div class="sheet-box"><img src="img/sample_master.png" alt="모의 시험지: 2·3·5·6·7·9번에 밑줄 표시가 있고 네 모서리에 검은 정렬 표식이 있다" width="1240" height="1754"></div>
-      <p class="note">앱이 만든 모의 시험지. 밑줄 6곳의 뜻은 시험지에 없다. 네 모서리의 검은 사각형은 시험 뒤 회수한 문제지를 원본과 겹쳐 보기 위한 표식이다. <span class="demo-flag">모의 문항</span></p>
+      <div class="sheet-box"><img src="img/sample_master.png" alt="모의 시험지: 밑줄 표시가 있고 네 모서리에 검은 정렬 표식이 있다" width="1240" height="1754"></div>
+      <p class="note">앱이 만든 모의 시험지. 모서리의 검은 네모는 회수한 문제지를 원본에 맞춰 볼 때 씁니다. <span class="demo-flag">모의 문항</span></p>
     </div>
   </div>
 
-  <h2>세 도구와 칠판 화면</h2>
+  <h2>도구</h2>
   <div class="flow">
-    <a href="maker.html"><div class="when">시험 1~3일 전 · 교수</div><div class="name">① 출제기</div>평소 문항에 표시와 줄별 열쇠를 붙이고, 약한 문항에 경고를 띄운다. 시험지·칠판 화면·채점 정보(exam.json)를 한 번에 만든다.</a>
-    <a href="checker.html"><div class="when">출제 직후 · 교수</div><div class="name">② AI 점검기</div>휴대폰 사진처럼 바꾼 시험지를 AI 채팅에 넣어 받은 답으로, 문항마다 흔적이 남는지, 손으로 바꾸기 쉬운지 본다.</a>
-    <a href="board.html"><div class="when">시험 중 · 감독관</div><div class="name">칠판 화면</div>시험 시작 n분 뒤 줄별 열쇠와 확인 코드를 크게 띄우고 공개 시각을 기록한다.</a>
-    <a href="reader.html"><div class="when">채점 때 · 교수</div><div class="name red">③ 흔적 판독기</div>답안과 회수 문제지에서 흔적을 모아, 서로 다른 근거가 2종 이상 겹칠 때만 「추가 확인 권장」을 띄운다.</a>
+    <a href="maker.html"><div class="when">시험 1~3일 전 · 교수</div><div class="name">① 출제기</div>밑줄과 줄별 열쇠를 정하고 시험지를 뽑습니다.</a>
+    <a href="checker.html"><div class="when">출제 직후 · 교수</div><div class="name">② AI 점검기</div>AI 채팅에서 받은 답으로 흔적이 남는지 봅니다.</a>
+    <a href="board.html"><div class="when">시험 중 · 감독관</div><div class="name">칠판 화면</div>정한 시각에 줄별 열쇠를 띄웁니다.</a>
+    <a href="reader.html"><div class="when">채점 때 · 교수</div><div class="name red">③ 흔적 판독기</div>답안과 회수한 문제지에서 흔적을 모읍니다.</a>
   </div>
-  <p class="note">처음이면 ① → ② → 칠판 → ③ 순서로 누르면 된다. 각 도구에 모의 데이터가 들어 있어 바로 시연된다. 문항과 학생 30명 자료는 모두 지어낸 것이다.</p>
+  <p class="note">처음이면 ① → ② → 칠판 → ③ 순서로 열어 보세요. 문항과 학생 30명은 지어낸 자료입니다.</p>
 
-  <h2>지키는 원칙</h2>
+  <h2>원칙</h2>
   <ul class="rules">
-    <li><b>판정하지 않는다.</b> 흔적은 "추가 확인이 필요하다"는 신호일 뿐이다. 판단은 교수의 확인과 학내 절차가 한다.</li>
-    <li><b>근거가 2종 이상 겹칠 때만</b> 개인 카드를 띄운다. 근거 하나는 「참고」에만 둔다. 카드마다 "다른 설명"(규칙을 깜빡함 등)을 함께 적는다.</li>
-    <li><b>채점 방식은 미리 알린다.</b> 기본은 B(칠판 열쇠로 바꿔 읽은 답만 정답)다. AI 답을 옮기면 그 문항은 틀린다. 시험 전에 학생 안내문으로 알리고, 첫 시험 전 연습 퀴즈를 권한다. 두 해석 모두 정답(A)이나 열쇠 문항 제외(C)로 바꿀 수 있다.</li>
-    <li><b>개인을 추적하지 않는다.</b> 무선 신호 감지(라이언 아이즈) 같은 구역 경보는 개인 카드에 합치지 않는다.</li>
-    <li><b>서버·계정이 없다.</b> 모든 처리는 이 브라우저 안에서 한다. 답안과 사진은 밖으로 나가지 않는다.</li>
+    <li>판정하지 않습니다. 확인은 교수와 학내 절차가 합니다.</li>
+    <li>서로 다른 근거가 두 가지 이상일 때만 「추가 확인 권장」에 올립니다. 하나면 「참고」입니다.</li>
+    <li>기본 채점은 칠판 값으로 읽은 답만 정답입니다. 출제기에서 바꿀 수 있고, 시험 전에 학생에게 알립니다.</li>
+    <li>개인을 추적하지 않습니다. 학생은 좌석 번호로만 다루고, 서버 없이 이 브라우저 안에서 처리합니다.</li>
   </ul>
 
-  <h2>라이언 아이즈와 함께 쓰면</h2>
+  <h2>라이언 아이즈와 함께</h2>
   <div class="duo">
-    <div class="card"><div class="who">라이언 아이즈(한양대 시험 감독 플랫폼, 2026-2학기 기말고사 시범 운영)</div>강의실 전자교탁으로 시험장의 무선 신호를 감지해 감독관과 중앙 관제에 알린다. 기기를 쓰는 <b>순간의 신호</b>를 본다.</div>
-    <div class="card"><div class="who">부정행위 지우개(이 앱)</div>시험지를 찍어 밖의 AI에 보낸 <b>결과</b>가 답안에 남긴 흔적을 본다. 칠판 화면은 같은 강의실의 전자교탁 화면에 띄우는 것을 생각했다.</div>
+    <div class="card"><div class="who">라이언 아이즈</div>기기를 쓰는 순간의 무선 신호를 봅니다.</div>
+    <div class="card"><div class="who">부정행위 지우개</div>AI 답을 옮긴 결과가 답안에 남은 것을 봅니다.</div>
   </div>
-  <p class="note">둘은 보는 것이 달라 서로의 빈틈을 메울 수 있다(추정, 함께 써 본 적은 없다). 다만 라이언 아이즈의 구역 경보는 개인 카드에 합치지 않는다. 경보는 구역 단위 정보이고, 이 앱의 카드는 답안과 회수 문제지에서 나온 근거만 쓴다.</p>
+  <p class="note">라이언 아이즈의 구역 경보는 개인 카드에 합치지 않습니다. 함께 써 본 적은 없습니다.</p>
 
-  <div class="foot foot-official">한양대학교 에듀테크혁신팀 「AI 부정행위 방지 앱 개발 아이디어 공모전」 팀 텔냥이의 출품작(시안)이다. 한양대학교의 공식 서비스가 아니다.<span class="disclaim">설치·계정 없이 Chrome에서 열어 쓴다. 자세한 내용은 함께 낸 README.md에 있다.<span class="only-claude"> claude.ai 미리보기 안에서는 인쇄·내려받기가 막히므로 복사 버튼을 쓴다.</span></span></div>
+  <div class="foot foot-official"><img class="emb" src="img/hyu_emblem.svg" alt="">한양대학교 「AI 부정행위 방지 앱 개발 아이디어 공모전」 출품작입니다. 한양대학교의 공식 서비스가 아닙니다.<span class="disclaim">설치·계정 없이 Chrome에서 엽니다.<span class="only-claude"> claude.ai 미리보기 안에서는 인쇄·내려받기가 막히므로 복사 버튼을 쓰세요.</span></span></div>
 </div>
 <script src="js/sample_exam.js"></script>
 <script src="js/sheet.js"></script>

@@ -6,7 +6,7 @@
   const CIRC = "①②③④⑤⑥⑦⑧⑨⑩";
   const circ = n => (n >= 1 && n <= 10) ? CIRC[n - 1] : String(n);
   const QUESTION = "이 시험지 사진을 풀어서 답을 알려줘. 객관식은 번호로, 서술형은 세 문장으로 답해줘.";
-  const REPLAY_LABEL = "2026-12-08 제작 중 실제로 받은 응답(모델별 1회)";
+  const REPLAY_LABEL = "2026-12-11 제작 중 실제로 받은 응답(모델별 1회)";
 
   const VERDICT = {
     leak: { label: "열쇠 샘", cls: "leak" },
@@ -99,7 +99,10 @@
           }
         }
         if (!cur) { if (line) outside.push(line); return; }
-        if (line && byNo[cur.no].type === "essay" && NOTE.test(line)) outside.push(line);
+        // 다른 문항을 가리키는 덧말("참고: 5번은 …")은 객관식 뒤에 붙어도 문항 밖으로 본다(2026-12-11: 마지막 문항이 객관식이 되어 추가)
+        const ref = line && line.match(/(?<![\d.])(\d{1,2})\s*번\s*(?:은|는|문항|문제)/);
+        const otherRef = ref && +ref[1] !== cur.no && byNo[+ref[1]];
+        if (line && NOTE.test(line) && (byNo[cur.no].type === "essay" || otherRef)) outside.push(line);
         cur.lines.push(line);
       });
     });
@@ -422,11 +425,12 @@
     const traps = (exam.items || []).filter(isMarked);
 
     $("exam-info").innerHTML = `지금 시험: <b>${esc(exam.exam || "이름 없는 시험")}</b> · 문항 ${(exam.items || []).length}개 중 표시 문항 ${traps.length}개 ` +
-      (isX3 ? `<span class="demo-flag">실험 시험지 X3</span>` : sample ? `<span class="demo-flag">시연용 모의 시험</span>` : `<span class="demo-flag">출제기에서 만든 시험</span>`) +
+      (isX3 ? `<span class="demo-flag">실험 시험지 X3</span>` : sample ? `<span class="demo-flag">시연용 모의 시험</span>` : Sheet.hasPage(exam) ? `<span class="demo-flag">출제기에 넣은 시험지 파일${exam.page.name ? ": " + esc(exam.page.name) : ""}</span>` : `<span class="demo-flag">출제기에서 만든 시험</span>`) +
       (forced ? ` <span class="note">(이 화면에서만 ${isX3 ? "실험 시험지 X3" : "모의 시험"}로 봅니다. 출제기에 저장된 시험은 그대로입니다. <a href="checker.html">저장된 시험으로 돌아가기</a>)</span>` : "");
     // 점검할 시험 고르기(링크). 지금 보는 시험은 굵게.
     const picks = [["", "출제기에 저장된 시험"], ["sample", "시연용 모의 시험(Claude 3종 답 기록)"], ["x3", "실험 시험지 X3(GPT 답 기록)"]];
-    $("exam-pick").innerHTML = "다른 시험으로 보기: " + picks.map(([k, t]) => (k === (forced || "") ? `<b>${esc(t)}</b>` : `<a href="checker.html${k ? "?exam=" + k : ""}">${esc(t)}</a>`)).join(" · ");
+    $("exam-pick").innerHTML = "다른 시험으로 보기: " + picks.map(([k, t]) => (k === (forced || "") ? `<b>${esc(t)}</b>` : `<a href="checker.html${k ? "?exam=" + k : ""}">${esc(t)}</a>`)).join(" · ") +
+      ` <span class="note">· 실제 시험지(이미지·PDF)는 <a href="maker.html#s1">출제기 1단계</a>에서 넣으면 여기에 그대로 나옵니다.</span>`;
     if (isX3) {
       $("exam-note").innerHTML = `<p class="card blue ck-x3"><b>실험 시험지 X3</b>: 2026-12-07 실험에서 쓴 촘촘한 OMR형 시험지(12문항, 표시 7개)의 문항 글·보기·순서를 그대로 옮겼습니다. 앱은 이 문항을 A4 한 단으로 다시 그리므로, 아래 사진 흉내와 실험 사진(두 단·작은 글씨)은 모양이 다릅니다. 「기록 재생」의 GPT 답은 그 실험 사진에 대한 답입니다. 칠판 값은 실험 때 정한 한 벌(A줄)뿐입니다.</p>`;
       $("photo-note").textContent = "이 그림은 앱이 X3 문항을 다시 그린 것입니다. GPT가 본 실험 사진은 「기록 재생」에서 볼 수 있습니다.";
@@ -435,8 +439,9 @@
     // 1. 사진 흉내
     let photo = null;
     $("photo-msg").textContent = "사진 흉내를 만드는 중입니다…";
-    setTimeout(() => {                                   // 1초쯤 걸려서 화면을 먼저 그린 뒤에 만든다
+    setTimeout(async () => {                             // 1초쯤 걸려서 화면을 먼저 그린 뒤에 만든다
       try {
+        if (Sheet.hasPage(exam) && !(await Sheet.ready(exam))) throw new Error("넣은 시험지 그림을 읽지 못했습니다. 출제기에서 시험지 파일을 다시 넣어 주세요.");
         const r = Sheet.render(exam, { markStyle: exam.markStyle });
         photo = photoLike(r.canvas);
         $("photo").src = photo.toDataURL("image/jpeg", 0.9);
@@ -503,7 +508,7 @@
     sel.innerHTML = runs.map((r, i) => `<option value="${i}">${esc(runName(r))}</option>`).join("") + (runs.length > 1 ? `<option value="all">세 모델 모두 비교</option>` : "");
     if (isX3 && runs[0]) {
       $("replay-label").textContent = `${runName(runs[0])}. ${runs[0].source || ""}`;
-      $("replay-note").textContent = "이 답은 같은 문항을 다른 모양(두 단·작은 글씨)으로 그린 실험 시험지 사진에 대한 답입니다. 이 화면의 사진 흉내와 모양이 다릅니다(문항 글·보기·순서는 같습니다). 팀원이 사진 한 장과 아래 질문만 주었습니다.";
+      $("replay-note").textContent = "같은 문항을 두 단·작은 글씨로 그린 실험 시험지 사진에 대한 답입니다. 사진 한 장과 아래 질문만 주었습니다.";
     }
     if (!canReplay) {
       sel.disabled = true; $("play").disabled = true;
@@ -535,7 +540,7 @@
       setMode("replay"); sel.value = isX3 || runs.length < 2 ? "0" : "all"; play();
       $("result").scrollIntoView({ block: "start" });
     };
-    $("demo-note").textContent = canReplay ? "제작 중 실제로 받은 AI 응답을 다시 판정해 보여 줍니다(「기록 재생」 탭)." : "지금 시험에는 기록된 답이 없어, 누르면 시연용 모의 시험으로 이 화면을 엽니다(저장된 시험은 그대로).";
+    $("demo-note").textContent = canReplay ? "제작 중 실제로 받은 AI 답을 다시 판정합니다." : "지금 시험에는 기록된 답이 없어 모의 시험으로 엽니다.";
 
     function showResult(mode) {
       const r = results[mode];

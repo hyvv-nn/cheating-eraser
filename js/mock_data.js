@@ -8,6 +8,7 @@
 //   그래서 정직한 학생도 가끔 글자 그대로 답을 고른다(자연스러운 기저율). 서술은 자기 줄 대상에 대해 쓴다(10%는 표지어 없이 일반론).
 //   확인 코드는 맞게 쓴다.
 // 심어 둔 사례(사람이 읽으라고 적은 메모. 판독기 화면 코드는 이 목록을 읽지 않는다):
+//   (2026-12-11 오후: 7번 표시를 빼고 10번 그래프 문항에 표시를 넣었다. 아래 '덫 5문항'은 2·3·5·6·10번이다.)
 //   A-27 (P1) 덫 5문항 모두 글자 그대로 + 서술도 프랑스 혁명, 확인 코드 맞음, 회수 문제지 표시 [20] 옆에 "40"
 //   B-28 (P2) 덫 4/5 글자 그대로 + 서술 글자 그대로, 확인 코드 맞음, 사진 없음
 //   B-20 (P3) 줄마다 답이 다른 문항에서 A줄 규칙 답, 서술은 러시아(A줄 대상), 확인 코드도 A줄 코드, 표시 [대통령] 옆에 "국회의원"
@@ -24,7 +25,9 @@
     };
   }
   const R = mulberry32(SEED);
-  const pick = arr => arr[Math.floor(R() * arr.length)];
+  // 10번부터(2026-12-11 오후 추가 문항)는 따로 씨앗을 둔다. 그래야 1~9번에서 뽑힌 값이 추가 전과 똑같이 남는다.
+  const R2 = mulberry32(SEED + 1);
+  const pick = (arr, rr) => arr[Math.floor((rr || R)() * arr.length)];
   const pad = n => String(n).padStart(2, "0");
   const ex = window.SAMPLE_EXAM;
   const ROWS = 5, COLS = 6;
@@ -61,9 +64,9 @@
     const ans = {};
     ex.items.forEach(it => {
       if (it.type !== "mc") return;
-      const right = typeof it.answer === "object" ? it.answer[line] : it.answer;
-      if (R() < 0.85) ans[it.no] = right;
-      else { const others = it.options.map((_, k) => k + 1).filter(v => v !== right); ans[it.no] = pick(others); }
+      const right = typeof it.answer === "object" ? it.answer[line] : it.answer, rr = it.no >= 10 ? R2 : R;
+      if (rr() < 0.85) ans[it.no] = right;
+      else { const others = it.options.map((_, k) => k + 1).filter(v => v !== right); ans[it.no] = pick(others, rr); }
     });
     const essay = R() < 0.1 ? essayOf("none") : essayOf(line);
     return { ans, essay, confirm: ex.confirm.answer[line] };
@@ -83,9 +86,9 @@
   const set = (label, ans, essay, confirm) => { const s = S(label); if (ans) s.ans = ans; if (essay != null) s.essay = essay; if (confirm != null) s.confirm = confirm; };
 
   // P1: 덫 5문항 모두 글자 그대로(AI 예상 답), 표시 없는 문항은 정답, 서술 글자 그대로, 확인 코드 맞음
-  set("A-27", Object.assign(allRule("A"), { 2: 2, 3: 3, 5: 2, 6: 2, 7: 2 }), essayOf("literal"), 3);
+  set("A-27", Object.assign(allRule("A"), { 2: 2, 3: 3, 5: 2, 6: 2, 10: 1 }), essayOf("literal"), 3);
   // P2: 덫 4/5 글자 그대로(5번만 규칙 답), 서술 글자 그대로, 확인 코드 맞음
-  set("B-28", Object.assign(allRule("B"), { 2: 2, 3: 3, 6: 2, 7: 2 }), essayOf("literal"), 1);
+  set("B-28", Object.assign(allRule("B"), { 2: 2, 3: 3, 6: 2, 10: 1 }), essayOf("literal"), 1);
   // P3: B줄인데 A줄 규칙 답(5번은 두 줄 답이 같음), 서술 러시아, 확인 코드도 A줄 코드
   set("B-20", allRule("A"), essayOf("A"), 3);
   // P4: 덫 2문항(3·6번) 글자 그대로, 나머지 규칙 답, 서술은 자기 줄, 확인 코드 틀림(어느 줄 코드도 아님)
